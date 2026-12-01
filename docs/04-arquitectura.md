@@ -133,8 +133,7 @@ La decisión detallada de autenticación está registrada en [ADR-001](adr/001-a
 - Las pruebas de modelo verifican normalización y transiciones de estado.
 - Las pruebas de API verifican contratos, autenticación, autorización y errores HTTP.
 - Las pruebas de contexto verifican el ensamblado de Spring.
-- El perfil `test` utiliza H2 para ejecutar pruebas sin requerir PostgreSQL local.
-- PostgreSQL y Flyway se verifican en el entorno local de desarrollo.
+- El perfil `test` utiliza PostgreSQL 16 mediante Testcontainers: cada ejecución aplica las migraciones Flyway sobre una base vacía y requiere Docker. La decisión está registrada en [ADR-006](adr/006-pruebas-con-postgresql-testcontainers.md).
 
 ## 9. Decisión y compromisos
 

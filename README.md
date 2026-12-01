@@ -6,7 +6,7 @@ Backend para la gestión operativa de academias pequeñas.
 
 - Java 21
 - Maven 3.9 o superior
-- Docker y Docker Compose
+- Docker y Docker Compose (también necesarios para ejecutar las pruebas)
 - Node.js 22.12 o superior (versión LTS) y npm para el frontend
 - OpenSSL para generar las credenciales locales de desarrollo
 
@@ -16,7 +16,7 @@ Backend para la gestión operativa de academias pequeñas.
 mvn test
 ```
 
-Las pruebas utilizan una base H2 en memoria y el perfil `test`.
+Las pruebas utilizan el perfil `test` y un PostgreSQL 16 desechable creado con Testcontainers, por lo que Docker debe estar en ejecución. Cada ejecución aplica todas las migraciones Flyway desde una base vacía. No es necesario levantar `docker compose` para las pruebas.
 
 ## Ejecutar PostgreSQL y el backend para desarrollo
 

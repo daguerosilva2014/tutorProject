@@ -19,6 +19,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- 1.21.3 (gestionada por Spring Boot 3.5.7) usa la API 1.32 de Docker, que Docker Engine 29 rechaza. -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>
@@ -75,8 +77,8 @@
         </dependency>
 
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

@@ -608,7 +608,7 @@ Estas decisiones no deberían quedar implícitas durante la implementación:
 4. **Frecuencia del cierre automático:** recomendación inicial cada minuto o cada cinco minutos.
 5. **Corrección de pagos:** permitir edición controlada y auditada o registrar una reversión y un nuevo pago. Recomendación: corrección auditada sin borrado físico.
 6. **Número de contacto:** definir si es opcional o obligatorio.
-7. **Pruebas de integración:** PostgreSQL en Docker Compose inicialmente o Testcontainers desde el comienzo.
+7. **Pruebas de integración:** PostgreSQL en Docker Compose inicialmente o Testcontainers desde el comienzo. Resuelta en E9: Testcontainers para toda la suite, sin H2 ([ADR-006](adr/006-pruebas-con-postgresql-testcontainers.md)).
 
 ## 15. Orden recomendado de implementación
 
@@ -628,7 +628,7 @@ E0 Base ejecutable
 
 Después de cada épica se debe ejecutar una revisión del código, actualizar la documentación afectada y verificar los criterios de aceptación antes de comenzar la siguiente.
 
-F1 se incorporó después de E7 por decisión del proyecto. El frontend se amplió para los flujos de E8. E9 continúa pendiente.
+F1 se incorporó después de E7 por decisión del proyecto. El frontend se amplió para los flujos de E8. E9 está en curso.
 
 ## 16. Estado actual
 
@@ -645,7 +645,7 @@ Verificaciones realizadas:
 - PostgreSQL 16 mediante Docker Compose: contenedor saludable.
 - Arranque con perfil `dev`: correcto; conexión a PostgreSQL y migración Flyway verificadas.
 
-E8 está completada; E9 permanece pendiente.
+E8 está completada; E9 está en curso.
 
 ### E1: Autenticación y usuarios
 
@@ -726,3 +726,11 @@ La entrega siguiente completa los flujos que el backend ya ofrece desde React: a
 E8 agrega la migración V14 y entradas de auditoría para altas y cambios relevantes de usuarios, alumnos, materias, clases, participaciones, paquetes, pagos, asistencia, recuperaciones y cierre automático. Cada entrada conserva actor, fecha y valores de negocio anteriores y nuevos dentro de la misma transacción. El administrador consulta entradas con filtros y paginación; la API no permite editarlas ni borrarlas. El historial operativo del alumno reúne clases, asistencias, recuperaciones y pagos anteriores y posteriores a E8, incluso si el alumno está inactivo. El frontend incorpora ambas vistas. La decisión se explica en [ADR-005](adr/005-auditoria-explicita-e-historial.md).
 
 Verificación: la suite de backend pasó con Surefire 3.5.3 disponible localmente; Flyway V14 se aplicó en H2 y las pruebas nuevas cubren permisos, filtros, estado anterior/nuevo, historial y rollback. El frontend pasó `npm test`, `npm run lint` y `npm run build`. PostgreSQL y la revisión manual del navegador quedan por comprobar. Los valores anteriores a E8 no pueden reconstruirse. La corrección de pagos o asistencia no tiene endpoint en el MVP; si se agrega, deberá auditarse en la misma transacción.
+
+### Estado de E9
+
+Primera entrega: pruebas sobre PostgreSQL. Toda la suite corre sobre PostgreSQL 16 mediante Testcontainers y se eliminó H2 ([ADR-006](adr/006-pruebas-con-postgresql-testcontainers.md)). `FlywayMigrationTest` verifica que las migraciones V1 a V14 se apliquen sin errores sobre una base vacía y `NullFilterQueryTest` cubre las búsquedas con filtros nulos que la API no ejercita. Se fijó Testcontainers 1.21.4 por compatibilidad con Docker Engine 29.
+
+Verificación: 60 tests correctos con el perfil `test` sobre PostgreSQL 16; Flyway aplicó las 14 migraciones desde cero. No fue necesario corregir consultas ni migraciones.
+
+Pendiente en E9: paginación, filtros y ordenamiento de los listados restantes; revisión de endpoints, permisos y errores; datos de desarrollo reproducibles; Docker Compose de la aplicación; prueba manual guiada del MVP.
