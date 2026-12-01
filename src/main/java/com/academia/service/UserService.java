@@ -20,14 +20,21 @@ public class UserService {
 
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService audit;
 
-    public UserService(UserRepository repository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository repository, PasswordEncoder passwordEncoder, AuditService audit) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.audit = audit;
     }
 
     @Transactional
     public User create(String name, String username, String rawPassword, UserRole role) {
+        return create(null, name, username, rawPassword, role);
+    }
+
+    @Transactional
+    public User create(String actorUsername, String name, String username, String rawPassword, UserRole role) {
         if (repository.existsByUsernameIgnoreCase(username)) {
             throw new UsernameAlreadyExistsException();
         }
@@ -36,7 +43,9 @@ public class UserService {
         }
 
         User newUser = User.create(name, username, passwordEncoder.encode(rawPassword), role);
-        return repository.save(newUser);
+        User saved = repository.save(newUser);
+        audit.record(actorUsername, null, "USER", saved.id(), "CREATE", null, AuditValues.user(saved));
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -56,8 +65,15 @@ public class UserService {
 
     @Transactional
     public User update(UUID id, String name, UserRole role, boolean isActive) {
+        return update(null, id, name, role, isActive);
+    }
+
+    @Transactional
+    public User update(String actorUsername, UUID id, String name, UserRole role, boolean isActive) {
         User user = findById(id);
+        var before = AuditValues.user(user);
         user.update(name, role, isActive ? UserStatus.ACTIVE : UserStatus.INACTIVE);
+        audit.record(actorUsername, null, "USER", id, "UPDATE", before, AuditValues.user(user));
         return repository.save(user);
     }
 

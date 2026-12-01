@@ -8,6 +8,7 @@ import com.academia.model.User;
 import com.academia.model.UserRole;
 import com.academia.exception.NoPackageBalanceException;
 import com.academia.repository.ClassConsumptionRepository;
+import com.academia.repository.AuditEntryRepository;
 import com.academia.service.AcademyClassService;
 import com.academia.service.ClassClosureScheduler;
 import com.academia.service.ClassClosureService;
@@ -67,6 +68,7 @@ class AttendanceBillingApiTest {
     @Autowired ClassClosureService closure;
     @Autowired ClassClosureScheduler scheduler;
     @Autowired ClassConsumptionRepository consumptions;
+    @Autowired AuditEntryRepository auditEntries;
 
     private User teacher;
     private User otherTeacher;
@@ -96,6 +98,9 @@ class AttendanceBillingApiTest {
         assertEquals(initialConsumptions + 1, consumptions.count());
         assertEquals("CONSUMED", participant(first, firstId).get("consumptionStatus").asText());
         assertEquals(oldest.id().toString(), participant(first, firstId).get("consumedPackageId").asText());
+        assertEquals(1, auditEntries.findAll().stream().filter(entry ->
+                entry.entityId().equals(first.id()) && entry.operation().equals("FINALIZE")
+                        && entry.actorName().equals("SYSTEM")).count());
 
         AcademyClass second = pastClass();
         assign(second, "PACKAGE", null);
@@ -162,6 +167,12 @@ class AttendanceBillingApiTest {
                         .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NO_PACKAGE_BALANCE"));
         UUID id = assign(academyClass, "PER_CLASS", "100.00");
+        mockMvc.perform(get("/api/v1/students/{id}/history?type=CLASS", student.id())
+                        .header("Authorization", "Bearer " + token(otherTeacher)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
+        mockMvc.perform(get("/api/v1/students/{id}/history?type=CLASS", student.id())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
         mockMvc.perform(put("/api/v1/class-participations/{id}/attendance", id)
                         .header("Authorization", "Bearer " + token(otherTeacher)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"PRESENT\"}"))

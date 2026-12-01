@@ -10,4 +10,6 @@ public interface ClassParticipationRepository extends JpaRepository<ClassPartici
     List<ClassParticipation> findByAcademyClassIdOrderByStudentNameAsc(UUID classId);
 
     boolean existsByAcademyClassIdAndStudentId(UUID classId, UUID studentId);
+
+    List<ClassParticipation> findByStudentId(UUID studentId);
 }

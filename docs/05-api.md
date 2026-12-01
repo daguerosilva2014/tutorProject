@@ -500,7 +500,7 @@ Historial operativo:
 GET /api/v1/students/{studentId}/history
 ```
 
-Filtros: `from`, `to`, `type`, `page`, `size` y `sort`.
+Filtros: `from` y `to` como instantes ISO-8601 inclusivos; `type` (`CLASS`, `ATTENDANCE`, `RECOVERY`, `PACKAGE_PAYMENT` o `PER_CLASS_PAYMENT`); `page` desde 0; `size` entre 1 y 100; `sort` `asc` o `desc` (predeterminado). Disponible para administrador y profesor, incluso si el alumno está inactivo. El profesor ve solo clases y pagos individuales de sus propias clases; los pagos de paquetes siguen los permisos existentes. Responde `{ "items": [{ "type", "occurredAt", "entityId", "title", "detail" }], "page", "size", "totalItems", "totalPages" }`. Los pagos se sitúan al inicio de `paidAt`, pues el sistema solo guarda la fecha del pago. El historial reconstruye el estado operativo actual a partir de las tablas existentes; no representa cada cambio pasado de esos datos.
 
 Auditoría administrativa, recomendada para administrador:
 
@@ -508,7 +508,7 @@ Auditoría administrativa, recomendada para administrador:
 GET /api/v1/audit-entries
 ```
 
-Filtros: `entityType`, `entityId`, `userId`, `from`, `to`, `page`, `size`.
+Solo `ADMIN`. Filtros: `entityType`, `entityId`, `userId`, `from`, `to`, `page`, `size`; fechas como instantes ISO-8601 inclusivos, página desde 0 y tamaño entre 1 y 100. Orden fijo por `occurredAt` e `id` descendentes. Responde `{ "items": [{ "id", "occurredAt", "actorUserId", "actorName", "studentId", "entityType", "entityId", "operation", "before", "after" }], "page", "size", "totalItems", "totalPages" }`. `before` es `null` en altas. Las operaciones automáticas usan `actorName: "SYSTEM"` y `actorUserId: null`. No hay endpoints de edición o borrado de auditoría. Solo se registran campos de negocio seleccionados: las contraseñas, los contactos y las notas libres se excluyen. Si cambia uno de esos campos de texto, `after.redactedFieldsChanged` indica cuál sin guardar su contenido. Las entradas comienzan con la migración E8; los cambios anteriores no pueden reconstruirse.
 
 ## 12. Formato de errores
 

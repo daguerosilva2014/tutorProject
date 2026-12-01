@@ -4,6 +4,7 @@ import StudentPanel from './StudentPanel'
 import SubjectsPage from './SubjectsPage'
 import ClassesPage from './ClassesPage'
 import UsersPage from './UsersPage'
+import AuditPage from './AuditPage'
 import './App.css'
 
 function App() {
@@ -15,7 +16,7 @@ function App() {
 }
 
 function Workspace({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [page, setPage] = useState<'students' | 'subjects' | 'classes' | 'users'>('students')
+  const [page, setPage] = useState<'students' | 'subjects' | 'classes' | 'users' | 'audit'>('students')
   return <div className="app-shell">
     <header className="app-header"><div className="header-inner"><Brand />
       <nav aria-label="Navegación principal">
@@ -23,6 +24,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <button type="button" aria-current={page === 'subjects' ? 'page' : undefined} onClick={() => setPage('subjects')}>Materias</button>
         <button type="button" aria-current={page === 'classes' ? 'page' : undefined} onClick={() => setPage('classes')}>Clases</button>
         {session.user.role === 'ADMIN' && <button type="button" aria-current={page === 'users' ? 'page' : undefined} onClick={() => setPage('users')}>Usuarios</button>}
+        {session.user.role === 'ADMIN' && <button type="button" aria-current={page === 'audit' ? 'page' : undefined} onClick={() => setPage('audit')}>Auditoría</button>}
       </nav>
       <div className="account"><div><strong>{session.user.name}</strong><small>{session.user.role === 'ADMIN' ? 'Administrador' : 'Profesor'}</small></div>
         <button className="text-button" type="button" onClick={onLogout}>Salir</button></div>
@@ -30,6 +32,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     {page === 'students' ? <StudentsPage session={session} onLogout={onLogout} /> :
       page === 'subjects' ? <SubjectsPage session={session} onLogout={onLogout} /> :
         page === 'classes' ? <ClassesPage session={session} onLogout={onLogout} /> :
+          page === 'audit' ? <AuditPage token={session.accessToken} onLogout={onLogout} /> :
           <UsersPage session={session} onLogout={onLogout} />}
   </div>
 }

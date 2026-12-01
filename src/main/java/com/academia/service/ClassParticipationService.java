@@ -37,15 +37,17 @@ public class ClassParticipationService {
     private final StudentService studentService;
     private final SubjectService subjectService;
     private final ClassPackageService packageService;
+    private final AuditService audit;
 
     public ClassParticipationService(ClassParticipationRepository repository, AcademyClassService classService,
                                      StudentService studentService, SubjectService subjectService,
-                                     ClassPackageService packageService) {
+                                     ClassPackageService packageService, AuditService audit) {
         this.repository = repository;
         this.classService = classService;
         this.studentService = studentService;
         this.subjectService = subjectService;
         this.packageService = packageService;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -76,8 +78,10 @@ public class ClassParticipationService {
         }
         Set<Subject> subjects = resolveSubjects(subjectIds, Set.of());
         try {
-            return repository.saveAndFlush(ClassParticipation.create(academyClass, student, subjects,
+            ClassParticipation participation = repository.saveAndFlush(ClassParticipation.create(academyClass, student, subjects,
                     billingMode, unitPrice == null ? null : new Money(unitPrice)));
+            audit.record(username, studentId, "PARTICIPATION", participation.id(), "CREATE", null, AuditValues.participation(participation));
+            return participation;
         } catch (DataIntegrityViolationException exception) {
             if (exception.getCause() instanceof ConstraintViolationException violation
                     && "uq_class_participation_class_student".equalsIgnoreCase(violation.getConstraintName())) {
@@ -95,7 +99,9 @@ public class ClassParticipationService {
         requireScheduled(participation.academyClass());
         Set<UUID> currentSubjectIds = participation.subjects().stream()
                 .map(Subject::id).collect(Collectors.toSet());
+        var before = AuditValues.participation(participation);
         participation.replaceSubjects(resolveSubjects(subjectIds, currentSubjectIds));
+        audit.record(username, participation.student().id(), "PARTICIPATION", participationId, "SUBJECTS_CHANGE", before, AuditValues.participation(participation));
         return participation;
     }
 

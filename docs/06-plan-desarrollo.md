@@ -628,7 +628,7 @@ E0 Base ejecutable
 
 Después de cada épica se debe ejecutar una revisión del código, actualizar la documentación afectada y verificar los criterios de aceptación antes de comenzar la siguiente.
 
-F1 se incorporó después de E7 por decisión del proyecto. Las siguientes pantallas del frontend se desarrollarán en entregas pequeñas a medida que se definan; E8 y E9 continúan pendientes.
+F1 se incorporó después de E7 por decisión del proyecto. El frontend se amplió para los flujos de E8. E9 continúa pendiente.
 
 ## 16. Estado actual
 
@@ -645,7 +645,7 @@ Verificaciones realizadas:
 - PostgreSQL 16 mediante Docker Compose: contenedor saludable.
 - Arranque con perfil `dev`: correcto; conexión a PostgreSQL y migración Flyway verificadas.
 
-Las épicas E8 y E9 permanecen pendientes.
+E8 está completada; E9 permanece pendiente.
 
 ### E1: Autenticación y usuarios
 
@@ -720,3 +720,9 @@ La entrega posterior agrega la gestión de materias con el mismo alcance y una n
 La siguiente entrega incorpora la pantalla de clases: listado con filtros, programación, detalle, edición y cancelación. El administrador debe seleccionar un profesor activo existente; la creación de usuarios desde el frontend aún está pendiente. Participaciones y procesos posteriores siguen pendientes.
 
 La entrega siguiente completa los flujos que el backend ya ofrece desde React: administración de usuarios para el administrador, paquetes y pagos en el detalle del alumno, y participantes, asistencia, pagos individuales y recuperaciones en el detalle de la clase. Historial y auditoría siguen pendientes de E8 en el backend; la interfaz no presenta pantallas sin endpoints reales. La ejecución y las condiciones de cada flujo se documentan en [07-frontend.md](07-frontend.md).
+
+### Estado de E8
+
+E8 agrega la migración V14 y entradas de auditoría para altas y cambios relevantes de usuarios, alumnos, materias, clases, participaciones, paquetes, pagos, asistencia, recuperaciones y cierre automático. Cada entrada conserva actor, fecha y valores de negocio anteriores y nuevos dentro de la misma transacción. El administrador consulta entradas con filtros y paginación; la API no permite editarlas ni borrarlas. El historial operativo del alumno reúne clases, asistencias, recuperaciones y pagos anteriores y posteriores a E8, incluso si el alumno está inactivo. El frontend incorpora ambas vistas. La decisión se explica en [ADR-005](adr/005-auditoria-explicita-e-historial.md).
+
+Verificación: la suite de backend pasó con Surefire 3.5.3 disponible localmente; Flyway V14 se aplicó en H2 y las pruebas nuevas cubren permisos, filtros, estado anterior/nuevo, historial y rollback. El frontend pasó `npm test`, `npm run lint` y `npm run build`. PostgreSQL y la revisión manual del navegador quedan por comprobar. Los valores anteriores a E8 no pueden reconstruirse. La corrección de pagos o asistencia no tiene endpoint en el MVP; si se agrega, deberá auditarse en la misma transacción.

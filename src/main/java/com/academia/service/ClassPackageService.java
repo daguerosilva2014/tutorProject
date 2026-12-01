@@ -18,15 +18,24 @@ import java.util.UUID;
 public class ClassPackageService {
     private final ClassPackageRepository repository;
     private final StudentService studentService;
+    private final AuditService audit;
 
-    public ClassPackageService(ClassPackageRepository repository, StudentService studentService) {
+    public ClassPackageService(ClassPackageRepository repository, StudentService studentService, AuditService audit) {
         this.repository = repository;
         this.studentService = studentService;
+        this.audit = audit;
     }
 
     @Transactional
     public ClassPackage create(UUID studentId, int totalClasses, Money price, LocalDate purchasedAt) {
-        return repository.save(ClassPackage.create(studentService.findById(studentId), totalClasses, price, purchasedAt));
+        return create(null, studentId, totalClasses, price, purchasedAt);
+    }
+
+    @Transactional
+    public ClassPackage create(String username, UUID studentId, int totalClasses, Money price, LocalDate purchasedAt) {
+        ClassPackage classPackage = repository.save(ClassPackage.create(studentService.findById(studentId), totalClasses, price, purchasedAt));
+        audit.record(username, studentId, "PACKAGE", classPackage.id(), "CREATE", null, AuditValues.classPackage(classPackage));
+        return classPackage;
     }
 
     @Transactional(readOnly = true)

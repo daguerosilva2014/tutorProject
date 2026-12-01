@@ -424,9 +424,9 @@ Se eliminan documento y correo porque no son necesarios para identificar ni cont
 
 `PaqueteDeClases` mantiene la cantidad total y la cantidad utilizada. `ClassConsumption` registra qué participación descontó qué paquete y en qué momento; la participación conserva su estado de consumo.
 
-El registro único de consumo hace posible comprobar que cada participación descuente a lo sumo una clase. La auditoría de cambios y correcciones generales queda para E8.
+El registro único de consumo hace posible comprobar que cada participación descuente a lo sumo una clase. E8 registra los cambios relevantes de consumo y cierre en la misma transacción.
 
-Un historial general de movimientos y correcciones se evaluará en E8 según las necesidades de auditoría.
+E8 incorpora auditoría de cambios desde su migración e historial operativo construido con las tablas existentes. No se pueden reconstruir los valores anteriores de cambios previos a E8.
 
 ### Recuperación como estado y referencia
 

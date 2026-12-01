@@ -19,11 +19,13 @@ public class PaymentService {
     private final PaymentRepository repository;
     private final ClassPackageService packageService;
     private final UserService userService;
+    private final AuditService audit;
 
-    public PaymentService(PaymentRepository repository, ClassPackageService packageService, UserService userService) {
+    public PaymentService(PaymentRepository repository, ClassPackageService packageService, UserService userService, AuditService audit) {
         this.repository = repository;
         this.packageService = packageService;
         this.userService = userService;
+        this.audit = audit;
     }
 
     @Transactional
@@ -36,9 +38,14 @@ public class PaymentService {
         if (amount.compareTo(classPackage.outstandingAmount()) > 0) {
             throw new PaymentExceedsBalanceException();
         }
+        var beforePackage = AuditValues.classPackage(classPackage);
         classPackage.registerPayment(amount);
-        return repository.save(Payment.create(classPackage, amount, paidAt, method, notes,
+        Payment payment = repository.save(Payment.create(classPackage, amount, paidAt, method, notes,
                 userService.findByUsername(username)));
+        UUID studentId = classPackage.student().id();
+        audit.record(username, studentId, "PAYMENT", payment.id(), "CREATE", null, AuditValues.payment(payment));
+        audit.record(username, studentId, "PACKAGE", classPackage.id(), "PAYMENT_APPLIED", beforePackage, AuditValues.classPackage(classPackage));
+        return payment;
     }
 
     @Transactional(readOnly = true)

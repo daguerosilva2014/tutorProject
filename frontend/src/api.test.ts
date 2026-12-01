@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getClass, getClasses, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser } from './api'
+import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getAuditEntries, getClass, getClasses, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudentHistory, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -201,5 +201,19 @@ describe('API del frontend', () => {
   it('conserva el código de error del backend', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'NO_PACKAGE_BALANCE' }, { status: 409 })))
     await expect(getPackages('token', 'student-1')).rejects.toMatchObject({ status: 409, code: 'NO_PACKAGE_BALANCE' })
+  })
+
+  it('consulta historial y auditoría paginados con token y filtros', async () => {
+    const result = { items: [], page: 1, size: 20, totalItems: 0, totalPages: 0 }
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json(result)))
+    vi.stubGlobal('fetch', fetchMock)
+    await getStudentHistory('token', 'student-1', 'ATTENDANCE', 1)
+    await getAuditEntries('token', { entityType: 'PAYMENT', entityId: 'entity-1', userId: '', from: '', to: '', page: 0 })
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/students/student-1/history?page=1&size=10&type=ATTENDANCE', {
+      method: 'GET', headers: { Authorization: 'Bearer token' },
+    })
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/audit-entries?page=0&size=20&entityType=PAYMENT&entityId=entity-1', {
+      method: 'GET', headers: { Authorization: 'Bearer token' },
+    })
   })
 })

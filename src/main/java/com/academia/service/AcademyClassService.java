@@ -17,16 +17,19 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class AcademyClassService {
     private final AcademyClassRepository repository;
     private final UserService userService;
+    private final AuditService audit;
 
-    public AcademyClassService(AcademyClassRepository repository, UserService userService) {
+    public AcademyClassService(AcademyClassRepository repository, UserService userService, AuditService audit) {
         this.repository = repository;
         this.userService = userService;
+        this.audit = audit;
     }
 
     @Transactional
@@ -48,7 +51,9 @@ public class AcademyClassService {
             throw new InvalidTeacherException();
         }
         validateSchedule(date, startTime, endTime);
-        return repository.save(AcademyClass.create(teacher, date, startTime, endTime, notes));
+        AcademyClass academyClass = repository.save(AcademyClass.create(teacher, date, startTime, endTime, notes));
+        audit.record(username, null, "CLASS", academyClass.id(), "CREATE", null, AuditValues.academyClass(academyClass));
+        return academyClass;
     }
 
     @Transactional(readOnly = true)
@@ -82,7 +87,12 @@ public class AcademyClassService {
         if (academyClass.status() != ClassStatus.SCHEDULED) {
             throw new InvalidClassStateException();
         }
+        var before = AuditValues.academyClass(academyClass);
+        String oldNotes = academyClass.notes();
         academyClass.update(date, startTime, endTime, notes);
+        audit.record(username, null, "CLASS", id, "UPDATE", before,
+                AuditValues.withRedactedChanges(AuditValues.academyClass(academyClass),
+                        Objects.equals(oldNotes, academyClass.notes()) ? List.of() : List.of("notes")));
         return academyClass;
     }
 
@@ -92,7 +102,9 @@ public class AcademyClassService {
         if (academyClass.status() != ClassStatus.SCHEDULED) {
             throw new InvalidClassStateException();
         }
+        var before = AuditValues.academyClass(academyClass);
         academyClass.cancel();
+        audit.record(username, null, "CLASS", id, "CANCEL", before, AuditValues.academyClass(academyClass));
         return academyClass;
     }
 

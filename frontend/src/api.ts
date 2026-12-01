@@ -19,6 +19,10 @@ export type Payment = { id: string; amount: number; paidAt: string; method: Paym
 export type Participation = { id: string; classId: string; student: { id: string; name: string }; subjects: { id: string; name: string }[]; billingMode: 'PACKAGE' | 'PER_CLASS'; unitPrice: number | null; attendanceStatus: 'PENDING' | 'PRESENT' | 'ABSENT' | 'JUSTIFIED_ABSENCE'; absenceNotifiedAt: string | null; consumptionStatus: string; consumedPackageId: string | null; paidAmount: number; outstandingAmount: number; recoveryTargetId: string | null }
 export type ParticipationInput = { studentId: string; billingMode: Participation['billingMode']; unitPrice?: number; subjectIds: string[] }
 export type Recovery = { originalParticipationId: string; targetParticipationId: string; status: 'RECOVERED' }
+export type PageResult<T> = { items: T[]; page: number; size: number; totalItems: number; totalPages: number }
+export type StudentHistoryItem = { type: 'CLASS' | 'ATTENDANCE' | 'RECOVERY' | 'PACKAGE_PAYMENT' | 'PER_CLASS_PAYMENT'; occurredAt: string; entityId: string; title: string; detail: string }
+export type AuditEntry = { id: string; occurredAt: string; actorUserId: string | null; actorName: string; studentId: string | null; entityType: string; entityId: string; operation: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
+export type AuditFilters = { entityType: string; entityId: string; userId: string; from: string; to: string; page: number }
 
 export class ApiError extends Error {
   readonly status: number
@@ -71,6 +75,22 @@ async function authorizedRequest<T>(url: string, token: string, method: 'GET' | 
 
 export function getStudent(token: string, id: string): Promise<Student> {
   return authorizedRequest(`/api/v1/students/${id}`, token, 'GET')
+}
+
+export function getStudentHistory(token: string, id: string, type: string, page: number): Promise<PageResult<StudentHistoryItem>> {
+  const query = new URLSearchParams({ page: String(page), size: '10' })
+  if (type) query.set('type', type)
+  return authorizedRequest(`/api/v1/students/${id}/history?${query}`, token, 'GET')
+}
+
+export function getAuditEntries(token: string, filters: AuditFilters): Promise<PageResult<AuditEntry>> {
+  const query = new URLSearchParams({ page: String(filters.page), size: '20' })
+  if (filters.entityType) query.set('entityType', filters.entityType)
+  if (filters.entityId) query.set('entityId', filters.entityId)
+  if (filters.userId) query.set('userId', filters.userId)
+  if (filters.from) query.set('from', new Date(`${filters.from}T00:00:00`).toISOString())
+  if (filters.to) query.set('to', new Date(`${filters.to}T23:59:59`).toISOString())
+  return authorizedRequest(`/api/v1/audit-entries?${query}`, token, 'GET')
 }
 
 export function createStudent(token: string, input: StudentInput): Promise<Student> {

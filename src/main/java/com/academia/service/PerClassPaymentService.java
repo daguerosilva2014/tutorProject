@@ -26,14 +26,16 @@ public class PerClassPaymentService {
     private final ClassParticipationRepository participationRepository;
     private final AcademyClassService classService;
     private final UserService userService;
+    private final AuditService audit;
 
     public PerClassPaymentService(PerClassPaymentRepository repository,
                                   ClassParticipationRepository participationRepository,
-                                  AcademyClassService classService, UserService userService) {
+                                  AcademyClassService classService, UserService userService, AuditService audit) {
         this.repository = repository;
         this.participationRepository = participationRepository;
         this.classService = classService;
         this.userService = userService;
+        this.audit = audit;
     }
 
     @Transactional
@@ -44,9 +46,14 @@ public class PerClassPaymentService {
         if (participation.academyClass().status() != ClassStatus.FINALIZED) throw new InvalidClassStateException();
         if (amount.amount().signum() <= 0) throw new InvalidPaymentException();
         if (amount.compareTo(participation.outstandingAmount()) > 0) throw new PaymentExceedsBalanceException();
+        var before = AuditValues.participation(participation);
         participation.registerPayment(amount);
-        return repository.save(PerClassPayment.create(participation, amount, paidAt, method, notes,
+        PerClassPayment payment = repository.save(PerClassPayment.create(participation, amount, paidAt, method, notes,
                 userService.findByUsername(username)));
+        UUID studentId = participation.student().id();
+        audit.record(username, studentId, "PER_CLASS_PAYMENT", payment.id(), "CREATE", null, AuditValues.perClassPayment(payment));
+        audit.record(username, studentId, "PARTICIPATION", participation.id(), "PAYMENT_APPLIED", before, AuditValues.participation(participation));
+        return payment;
     }
 
     @Transactional(readOnly = true)

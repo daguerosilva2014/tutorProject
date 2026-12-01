@@ -110,3 +110,9 @@ td strong { color: #233b33; font-weight: 650; }
 @media (max-width: 700px) { .login-page { padding: 0; } .login-layout { display: block; min-height: 100dvh; border-radius: 0; } .login-intro { min-height: 280px; padding: 28px; } .login-intro h1 { max-width: 360px; font-size: 42px; } .login-intro p, .login-intro small { display: none; } .login-panel { padding: 42px 26px 70px; } .header-inner { flex-wrap: wrap; gap: 0 20px; padding: 15px 20px 0; } .account { gap: 12px; } .account div { display: none; } .content { padding: 38px 18px 70px; } .page-heading { align-items: start; flex-direction: column; } .heading-actions { width: 100%; justify-content: space-between; } .count-card { min-width: 105px; padding: 14px; } .entity-panel { padding: 22px 18px; } .entity-form, .entity-details dl { grid-template-columns: 1fr; } .list-toolbar { padding: 22px 18px; } .filters input, .filters select { width: 100%; flex: 1 1 100%; } .filters .secondary-button { flex: 1; } th, td { padding: 15px 18px; } }
 @media (max-width: 700px) { .header-inner nav { order: 3; width: 100%; min-height: 46px; overflow-x: auto; gap: 14px; } .app-header nav button { flex: 0 0 auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+.audit-filters { padding: 1rem; align-items: end; flex-wrap: wrap; }
+.audit-filters .field { min-width: 140px; flex: 1; }
+.audit-values { display: grid; grid-template-columns: repeat(2, minmax(180px, 1fr)); gap: 1rem; margin-top: .75rem; }
+.audit-values pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.audit-pagination { padding: 1rem; align-items: center; }
+@media (max-width: 700px) { .audit-values { grid-template-columns: 1fr; } }

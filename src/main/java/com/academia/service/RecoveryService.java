@@ -23,13 +23,15 @@ public class RecoveryService {
     private final ClassParticipationService participationService;
     private final AcademyClassService classService;
     private final Clock clock;
+    private final AuditService audit;
 
     public RecoveryService(ClassParticipationRepository repository, ClassParticipationService participationService,
-                           AcademyClassService classService, Clock clock) {
+                           AcademyClassService classService, Clock clock, AuditService audit) {
         this.repository = repository;
         this.participationService = participationService;
         this.classService = classService;
         this.clock = clock;
+        this.audit = audit;
     }
 
     @Transactional
@@ -51,10 +53,12 @@ public class RecoveryService {
                 !start(targetClass).isAfter(end(original.academyClass()))) {
             throw new InvalidRecoveryException();
         }
+        var before = AuditValues.participation(original);
         ClassParticipation target = participationService.create(username, targetClassId, original.student().id(),
                 List.of(), original.billingMode(),
                 original.unitPrice() == null ? null : original.unitPrice().amount());
         original.assignRecovery(target);
+        audit.record(username, original.student().id(), "PARTICIPATION", original.id(), "RECOVERY_ASSIGNED", before, AuditValues.participation(original));
         repository.flush();
         return original;
     }

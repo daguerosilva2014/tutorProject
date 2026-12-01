@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface PerClassPaymentRepository extends JpaRepository<PerClassPayment, UUID> {
     List<PerClassPayment> findByParticipationIdOrderByPaidAtAscIdAsc(UUID participationId);
+
+    List<PerClassPayment> findByParticipationStudentId(UUID studentId);
 }

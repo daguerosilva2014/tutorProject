@@ -7,6 +7,7 @@ import com.academia.model.PackagePaymentStatus;
 import com.academia.model.PackageUsageStatus;
 import com.academia.service.ClassPackageService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,8 +41,8 @@ public class ClassPackageController {
     @PostMapping("/students/{studentId}/packages")
     @ResponseStatus(HttpStatus.CREATED)
     public ClassPackageResponse create(@PathVariable UUID studentId,
-                                       @Valid @RequestBody CreateClassPackageRequest request) {
-        return ClassPackageResponse.from(service.create(studentId, request.totalClasses(),
+                                       @Valid @RequestBody CreateClassPackageRequest request, Authentication authentication) {
+        return ClassPackageResponse.from(service.create(authentication.getName(), studentId, request.totalClasses(),
                 new Money(request.price()), request.purchasedAt()));
     }
 

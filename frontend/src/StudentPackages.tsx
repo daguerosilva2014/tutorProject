@@ -3,7 +3,7 @@ import { ApiError, createPackage, createPackagePayment, getPackage, getPackagePa
 import PaymentForm from './PaymentForm'
 import { describeApiError, formatDate, formatMoney, localToday } from './ui'
 
-export default function StudentPackages({ token, studentId, onLogout }: { token: string; studentId: string; onLogout: () => void }) {
+export default function StudentPackages({ token, studentId, onLogout, onChanged }: { token: string; studentId: string; onLogout: () => void; onChanged: () => void }) {
   const [packages, setPackages] = useState<ClassPackage[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<ClassPackage | null>(null)
@@ -76,6 +76,7 @@ export default function StudentPackages({ token, studentId, onLogout }: { token:
       setNotice('Paquete creado.')
       setLoading(true)
       setReloadKey(key => key + 1)
+      onChanged()
       selectPackage(result.id)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -91,6 +92,7 @@ export default function StudentPackages({ token, studentId, onLogout }: { token:
     setLoading(true)
     setDetailsLoading(true)
     setReloadKey(key => key + 1)
+    onChanged()
   }
 
   return <section className="related-section" aria-labelledby="packages-title">

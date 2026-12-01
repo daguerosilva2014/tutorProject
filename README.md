@@ -34,7 +34,7 @@ Después, iniciar el backend:
 
 En la primera ejecución, el script crea `.env` con una clave JWT y una contraseña inicial aleatorias, muestra la contraseña en la terminal y arranca Spring Boot. `.env` está ignorado por Git y el script no lo modifica si ya existe. La aplicación usa una base separada, `academia_pruebas`, que el script crea si falta; no cambia los datos de la base `academia`. El usuario inicial es `admin` y la contraseña se puede consultar localmente en `.env`. Si `academia_pruebas` ya tiene un administrador, el script no cambia su contraseña: se deben usar las credenciales existentes. PostgreSQL queda disponible en `localhost:5432`; Flyway ejecuta las migraciones al arrancar la aplicación.
 
-La aplicación usa arquitectura clásica por capas: `controller`, `service`, `repository`, `model`, `dto`, `security`, `config` y `exception`. E1 implementa autenticación JWT y usuarios; E2, alumnos; E3, materias y clases; E4, participaciones; E5, paquetes y pagos parciales; E6, asistencia, cierre automático y cobro por clase; E7, recuperaciones. Todos los importes se interpretan en ARS y la API no acepta una divisa configurable. La auditoría y el historial completo quedan pendientes para E8. El diseño se describe en [docs/04-arquitectura.md](docs/04-arquitectura.md) y los endpoints en [docs/05-api.md](docs/05-api.md).
+La aplicación usa arquitectura clásica por capas: `controller`, `service`, `repository`, `model`, `dto`, `security`, `config` y `exception`. E1 implementa autenticación JWT y usuarios; E2, alumnos; E3, materias y clases; E4, participaciones; E5, paquetes y pagos parciales; E6, asistencia, cierre automático y cobro por clase; E7, recuperaciones; E8, auditoría e historial operativo. Todos los importes se interpretan en ARS y la API no acepta una divisa configurable. El diseño se describe en [docs/04-arquitectura.md](docs/04-arquitectura.md) y los endpoints en [docs/05-api.md](docs/05-api.md).
 
 ## Frontend
 
@@ -46,7 +46,7 @@ npm ci
 npm run dev
 ```
 
-Abrí la dirección que muestra Vite (habitualmente `http://localhost:5173`). En desarrollo, Vite envía las solicitudes `/api` al backend en `http://localhost:8080`. El token JWT se conserva solo en memoria: al recargar la página hay que volver a iniciar sesión. Historial y auditoría siguen pendientes en el backend. Más detalles en [docs/07-frontend.md](docs/07-frontend.md).
+Abrí la dirección que muestra Vite (habitualmente `http://localhost:5173`). En desarrollo, Vite envía las solicitudes `/api` al backend en `http://localhost:8080`. El token JWT se conserva solo en memoria: al recargar la página hay que volver a iniciar sesión. El historial está en el detalle del alumno y la auditoría en la navegación del administrador. Más detalles en [docs/07-frontend.md](docs/07-frontend.md).
 
 Para verificar el frontend: `npm test`, `npm run lint` y `npm run build` desde `frontend/`.
 

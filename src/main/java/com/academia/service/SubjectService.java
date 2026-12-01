@@ -9,19 +9,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class SubjectService {
     private final SubjectRepository repository;
+    private final AuditService audit;
 
-    public SubjectService(SubjectRepository repository) {
+    public SubjectService(SubjectRepository repository, AuditService audit) {
         this.repository = repository;
+        this.audit = audit;
     }
 
     @Transactional
     public Subject create(String name, String description) {
-        return repository.save(Subject.create(name, description));
+        return create(null, name, description);
+    }
+
+    @Transactional
+    public Subject create(String username, String name, String description) {
+        Subject subject = repository.save(Subject.create(name, description));
+        audit.record(username, null, "SUBJECT", subject.id(), "CREATE", null, AuditValues.subject(subject));
+        return subject;
     }
 
     @Transactional(readOnly = true)
@@ -37,15 +47,32 @@ public class SubjectService {
 
     @Transactional
     public Subject update(UUID id, String name, String description) {
+        return update(null, id, name, description);
+    }
+
+    @Transactional
+    public Subject update(String username, UUID id, String name, String description) {
         Subject subject = findById(id);
+        var before = AuditValues.subject(subject);
+        String oldDescription = subject.description();
         subject.update(name, description);
+        audit.record(username, null, "SUBJECT", id, "UPDATE", before,
+                AuditValues.withRedactedChanges(AuditValues.subject(subject),
+                        Objects.equals(oldDescription, subject.description()) ? List.of() : List.of("description")));
         return subject;
     }
 
     @Transactional
     public Subject changeStatus(UUID id, SubjectStatus status) {
+        return changeStatus(null, id, status);
+    }
+
+    @Transactional
+    public Subject changeStatus(String username, UUID id, SubjectStatus status) {
         Subject subject = findById(id);
+        var before = AuditValues.subject(subject);
         subject.changeStatus(status);
+        audit.record(username, null, "SUBJECT", id, "STATUS_CHANGE", before, AuditValues.subject(subject));
         return subject;
     }
 }

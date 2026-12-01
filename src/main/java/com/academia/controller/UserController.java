@@ -7,6 +7,7 @@ import com.academia.model.UserRole;
 import com.academia.model.UserStatus;
 import com.academia.service.UserService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -43,9 +44,9 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse create(@Valid @RequestBody CreateUserRequest request) {
+    public UserResponse create(@Valid @RequestBody CreateUserRequest request, Authentication authentication) {
         return UserResponse.from(userService.create(
-                request.name(), request.username(), request.password(), request.role()));
+                authentication.getName(), request.name(), request.username(), request.password(), request.role()));
     }
 
     @GetMapping("/{userId}")
@@ -56,8 +57,8 @@ public class UserController {
     @PatchMapping("/{userId}")
     public UserResponse update(
             @PathVariable UUID userId,
-            @Valid @RequestBody UpdateUserRequest request
+            @Valid @RequestBody UpdateUserRequest request, Authentication authentication
     ) {
-        return UserResponse.from(userService.update(userId, request.name(), request.role(), request.enabled()));
+        return UserResponse.from(userService.update(authentication.getName(), userId, request.name(), request.role(), request.enabled()));
     }
 }

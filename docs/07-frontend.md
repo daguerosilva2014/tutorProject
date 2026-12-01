@@ -4,7 +4,7 @@
 
 La interfaz React permite iniciar y cerrar sesión, administrar alumnos y materias, programar y consultar clases y, para el rol administrador, crear y editar usuarios. En el detalle de un alumno se pueden crear paquetes, consultar saldos y registrar pagos. En el detalle de una clase se pueden asignar alumnos con modalidad `PACKAGE` o `PER_CLASS`, elegir materias, registrar asistencia o ausencia, consultar pagos individuales y asignar recuperaciones cuando la ausencia cumple los requisitos.
 
-La interfaz consume los endpoints existentes del backend. Las reglas de permisos, cobro, cierre de clases, consumo de paquetes y recuperación siguen siendo responsabilidad del backend. No hay pantallas de historial ni auditoría porque `/api/v1/students/{studentId}/history` y `/api/v1/audit-entries` aún no están implementados.
+La interfaz consume los endpoints existentes del backend. Las reglas de permisos, cobro, cierre de clases, consumo de paquetes y recuperación siguen siendo responsabilidad del backend. El detalle de alumno muestra su historial operativo con filtro por tipo y paginación. El administrador dispone de una pantalla de auditoría con filtros por entidad, usuario y fechas, y puede consultar los valores anterior y nuevo.
 
 ## Organización
 
@@ -29,7 +29,7 @@ Abrir la URL de Vite, habitualmente `http://localhost:5173`. El backend usa la b
 
 ## Reglas visibles en la interfaz
 
-- Solo el administrador ve **Usuarios**. La contraseña inicial se ingresa al crear la cuenta y no se puede consultar después. El frontend impide que el administrador cambie su propio rol o deshabilite su cuenta desde esa pantalla.
+- Solo el administrador ve **Usuarios** y **Auditoría**. La contraseña inicial se ingresa al crear la cuenta y no se puede consultar después. El frontend impide que el administrador cambie su propio rol o deshabilite su cuenta desde esa pantalla.
 - El administrador debe elegir un profesor activo al programar una clase. Un profesor programa sus propias clases. Solo las clases `SCHEDULED` pueden editarse, cancelarse o recibir alumnos y marcas de asistencia.
 - La modalidad `PACKAGE` requiere que el alumno tenga clases disponibles en algún paquete. `PER_CLASS` requiere un precio individual. Las materias son opcionales.
 - Un aviso de ausencia se envía sin fecha ni hora aportadas por el navegador. El backend decide si llega con la anticipación suficiente para justificarla. La marca de asistencia ya registrada no se cambia.
