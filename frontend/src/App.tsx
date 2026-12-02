@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, getStudents, login, type PageResult, type Session, type Student } from './api'
 import Pagination from './Pagination'
 import StudentPanel from './StudentPanel'
@@ -7,6 +7,9 @@ import ClassesPage from './ClassesPage'
 import UsersPage from './UsersPage'
 import AuditPage from './AuditPage'
 import './App.css'
+
+// FullCalendar agrega unos 235 kB: se descarga solo al abrir la sección Calendario.
+const CalendarPage = lazy(() => import('./CalendarPage'))
 
 function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -17,13 +20,14 @@ function App() {
 }
 
 function Workspace({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [page, setPage] = useState<'students' | 'subjects' | 'classes' | 'users' | 'audit'>('students')
+  const [page, setPage] = useState<'students' | 'subjects' | 'classes' | 'calendar' | 'users' | 'audit'>('students')
   return <div className="app-shell">
     <header className="app-header"><div className="header-inner"><Brand />
       <nav aria-label="Navegación principal">
         <button type="button" aria-current={page === 'students' ? 'page' : undefined} onClick={() => setPage('students')}>Alumnos</button>
         <button type="button" aria-current={page === 'subjects' ? 'page' : undefined} onClick={() => setPage('subjects')}>Materias</button>
         <button type="button" aria-current={page === 'classes' ? 'page' : undefined} onClick={() => setPage('classes')}>Clases</button>
+        <button type="button" aria-current={page === 'calendar' ? 'page' : undefined} onClick={() => setPage('calendar')}>Calendario</button>
         {session.user.role === 'ADMIN' && <button type="button" aria-current={page === 'users' ? 'page' : undefined} onClick={() => setPage('users')}>Usuarios</button>}
         {session.user.role === 'ADMIN' && <button type="button" aria-current={page === 'audit' ? 'page' : undefined} onClick={() => setPage('audit')}>Auditoría</button>}
       </nav>
@@ -33,6 +37,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     {page === 'students' ? <StudentsPage session={session} onLogout={onLogout} /> :
       page === 'subjects' ? <SubjectsPage session={session} onLogout={onLogout} /> :
         page === 'classes' ? <ClassesPage session={session} onLogout={onLogout} /> :
+        page === 'calendar' ? <Suspense fallback={<main className="content"><p role="status">Cargando calendario…</p></main>}><CalendarPage session={session} onLogout={onLogout} /></Suspense> :
           page === 'audit' ? <AuditPage token={session.accessToken} onLogout={onLogout} /> :
           <UsersPage session={session} onLogout={onLogout} />}
   </div>

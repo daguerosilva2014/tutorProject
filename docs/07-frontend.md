@@ -6,6 +6,14 @@ La interfaz React permite iniciar y cerrar sesión, administrar alumnos y materi
 
 La interfaz consume los endpoints existentes del backend. Las reglas de permisos, cobro, cierre de clases, consumo de paquetes y recuperación siguen siendo responsabilidad del backend. El detalle de alumno muestra su historial operativo con filtro por tipo y paginación. El administrador dispone de una pantalla de auditoría con filtros por entidad, usuario y fechas, y puede consultar los valores anterior y nuevo.
 
+## Calendario
+
+La sección **Calendario** muestra una grilla mensual hecha con FullCalendar 6.1 (en español, la semana empieza el lunes), con botones para el mes anterior, el actual y el siguiente. Cada clase aparece en su día con la hora de inicio y el profesor, con un color según su estado; las canceladas se ven tachadas. Si un día tiene más de tres clases, la celda muestra "+N más".
+
+Al hacer clic en un día, en una de sus clases o en "+N más", se abre la agenda de ese día: las clases ordenadas por horario, con profesor, estado y alumnos con su asistencia. "Ver detalle" abre el mismo panel de la sección Clases; al guardar cambios se recargan el calendario y la agenda del día. El profesor ve solo sus clases, porque la restricción la aplica el backend.
+
+Las clases del rango visible se obtienen con `getClassesInRange`, que recorre todas las páginas de `GET /classes`. La sección se descarga recién al abrirla (`React.lazy`). La decisión está registrada en [ADR-007](adr/007-calendario-con-fullcalendar.md).
+
 ## Organización
 
 El proyecto vive en `frontend/`. `src/api.ts` reúne los contratos y las llamadas HTTP; `src/App.tsx` contiene el ingreso y la navegación; las pantallas y paneles de cada recurso están en archivos separados. `PaymentForm.tsx` se usa tanto para pagos de paquetes como para pagos por clase. No se agregó un router: cambiar de sección desmonta la pantalla anterior y reinicia sus filtros.

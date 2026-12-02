@@ -38,7 +38,7 @@ La aplicación usa arquitectura clásica por capas: `controller`, `service`, `re
 
 ## Frontend
 
-El frontend usa React, TypeScript y Vite. Permite iniciar sesión, administrar usuarios, alumnos y materias, y operar clases con participantes, asistencia, paquetes, pagos y recuperaciones. Para ejecutarlo, primero iniciá PostgreSQL y el backend con el perfil `dev`; después, en otra terminal:
+El frontend usa React, TypeScript y Vite. Permite iniciar sesión, administrar usuarios, alumnos y materias, operar clases con participantes, asistencia, paquetes, pagos y recuperaciones, y consultar un calendario mensual con la agenda de cada día. Para ejecutarlo, primero iniciá PostgreSQL y el backend con el perfil `dev`; después, en otra terminal:
 
 ```bash
 cd frontend

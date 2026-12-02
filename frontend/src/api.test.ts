@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getAuditEntries, getClass, getClasses, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudentHistory, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser, SELECTOR_PAGE_SIZE } from './api'
+import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getAuditEntries, getClass, getClasses, getClassesInRange, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudentHistory, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser, SELECTOR_PAGE_SIZE } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -108,6 +108,20 @@ describe('API del frontend', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(4, '/api/v1/subjects/123/status', {
       method: 'PATCH', headers: { Authorization: 'Bearer token-de-prueba', 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'INACTIVE' }),
     })
+  })
+
+  it('recorre todas las páginas de clases del rango para el calendario', async () => {
+    const page = (n: number, ids: string[]) => ({ items: ids.map(id => ({ id })), page: n, size: 100, totalItems: 3, totalPages: 2 })
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(() => Promise.resolve(Response.json(page(0, ['a', 'b']))))
+      .mockImplementationOnce(() => Promise.resolve(Response.json(page(1, ['c']))))
+    vi.stubGlobal('fetch', fetchMock)
+    const signal = new AbortController().signal
+
+    const classes = await getClassesInRange('token', '2026-11-30', '2027-01-10', signal)
+    expect(classes.map(item => item.id)).toEqual(['a', 'b', 'c'])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/classes?from=2026-11-30&to=2027-01-10&page=1&size=100', { headers: { Authorization: 'Bearer token' }, signal })
   })
 
   it('consulta profesores activos y clases con filtros', async () => {

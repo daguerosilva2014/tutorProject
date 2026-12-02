@@ -116,3 +116,41 @@ td strong { color: #233b33; font-weight: 650; }
 .audit-values pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .audit-pagination, .list-pagination { padding: 1rem; align-items: center; }
 @media (max-width: 700px) { .audit-values { grid-template-columns: 1fr; } }
+
+/* Calendario: las variables --fc-* adaptan FullCalendar a la paleta de la aplicación. */
+.calendar-card { padding: 20px 22px 24px; overflow: visible;
+  --fc-border-color: #e1e8e2; --fc-today-bg-color: #f4f8f1; --fc-page-bg-color: #fff; --fc-neutral-bg-color: #f6f8f5;
+  --fc-button-bg-color: #fff; --fc-button-border-color: #d5e0d8; --fc-button-text-color: #173f38;
+  --fc-button-hover-bg-color: #eef4ef; --fc-button-hover-border-color: #c5d6ca;
+  --fc-button-active-bg-color: #173f38; --fc-button-active-border-color: #173f38; }
+.calendar-card .fc .fc-toolbar-title { color: #173f38; font-family: Georgia, "Times New Roman", serif; font-size: 26px; font-weight: 500; letter-spacing: -.03em; }
+.calendar-card .fc .fc-toolbar-title::first-letter { text-transform: uppercase; }
+.calendar-card .fc .fc-button { border-radius: 10px; font-weight: 650; text-transform: capitalize; box-shadow: none; }
+.calendar-card .fc .fc-button:disabled { opacity: .55; }
+.calendar-card .fc .fc-col-header-cell-cushion { padding: 10px 4px; color: #5d756b; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.calendar-card .fc .fc-daygrid-day { cursor: pointer; transition: background-color .15s ease; }
+.calendar-card .fc .fc-daygrid-day:hover { background: #f8faf7; }
+.calendar-card .fc .fc-daygrid-day-frame { min-height: 112px; }
+.calendar-card .fc .fc-daygrid-day-number { padding: 8px 10px; color: #173f38; font-weight: 650; }
+.calendar-card .fc .fc-day-other .fc-daygrid-day-number { color: #9aa9a1; }
+.calendar-card .fc .fc-day-today .fc-daygrid-day-number { display: grid; place-items: center; min-width: 28px; height: 28px; margin: 4px 6px; padding: 0; border-radius: 99px; background: #173f38; color: #fff; }
+.calendar-card .fc .calendar-class { margin: 1px 6px 3px; padding: 2px 6px; border: 0; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.calendar-card .fc .calendar-class .fc-daygrid-event-dot { display: none; }
+.calendar-card .fc .calendar-class .fc-event-time { font-weight: 750; }
+.calendar-card .fc .calendar-class.scheduled { background: #e7f0fa; color: #315d8a; }
+.calendar-card .fc .calendar-class.finalized { background: #e5f3e9; color: #246344; }
+.calendar-card .fc .calendar-class.cancelled { background: #f0f0ee; color: #7a827d; text-decoration: line-through; }
+.calendar-card .fc .calendar-class .fc-event-time, .calendar-card .fc .calendar-class .fc-event-title { color: inherit; }
+.calendar-card .fc .fc-daygrid-more-link { margin-left: 8px; color: #a95e38; font-size: 12px; font-weight: 700; }
+.calendar-day-title::first-letter { text-transform: uppercase; }
+.calendar-day-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.calendar-day-class { display: grid; gap: 12px; padding: 18px 20px; border: 1px solid #e1e8e2; border-radius: 14px; background: #fff; }
+.calendar-day-class-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.calendar-day-students { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.calendar-day-students li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: #f6f8f5; }
+.attendance-tag { font-size: 12px; font-weight: 700; color: #59615c; }
+.attendance-tag.present { color: #246344; }
+.attendance-tag.absent { color: #a5442f; }
+.attendance-tag.justified_absence { color: #8a6418; }
+@media (max-width: 700px) { .calendar-card { padding: 14px 10px 18px; } .calendar-card .fc .fc-toolbar { flex-direction: column; gap: 10px; } .calendar-card .fc .fc-daygrid-day-frame { min-height: 72px; } .calendar-card .fc .calendar-class .fc-event-title { display: none; } }
+

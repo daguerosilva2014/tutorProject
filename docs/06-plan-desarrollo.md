@@ -721,6 +721,12 @@ La siguiente entrega incorpora la pantalla de clases: listado con filtros, progr
 
 La entrega siguiente completa los flujos que el backend ya ofrece desde React: administración de usuarios para el administrador, paquetes y pagos en el detalle del alumno, y participantes, asistencia, pagos individuales y recuperaciones en el detalle de la clase. Historial y auditoría siguen pendientes de E8 en el backend; la interfaz no presenta pantallas sin endpoints reales. La ejecución y las condiciones de cada flujo se documentan en [07-frontend.md](07-frontend.md).
 
+### Estado de F2: Calendario
+
+Incorporado durante E9 por decisión del proyecto. La sección Calendario muestra una grilla mensual con FullCalendar 6.1.22 y, al elegir un día, su agenda con horarios, profesor, estado y alumnos con asistencia; "Ver detalle" reutiliza el panel de clases. No requiere cambios de backend. Decisión registrada en [ADR-007](adr/007-calendario-con-fullcalendar.md); la sección se carga en forma diferida.
+
+Verificación: `npm test` (20 tests, incluidas conversiones de rango con fin exclusivo, bordes de mes y año bisiesto, y el recorrido de páginas), `npm run lint` y `npm run build` correctos. Revisión manual en el navegador con datos de prueba en `academia_pruebas`: grilla y título del mes, "+N más", clase cancelada, agenda del día, "Ver detalle" con edición y refresco, navegación entre meses, vista de profesor limitada a sus clases y consola sin errores. La revisión detectó que `moreLinkClick` entrega la fecha como marcador UTC y abría el día anterior en Argentina; se corrigió con `moreLinkDate` y un test de regresión.
+
 ### Estado de E8
 
 E8 agrega la migración V14 y entradas de auditoría para altas y cambios relevantes de usuarios, alumnos, materias, clases, participaciones, paquetes, pagos, asistencia, recuperaciones y cierre automático. Cada entrada conserva actor, fecha y valores de negocio anteriores y nuevos dentro de la misma transacción. El administrador consulta entradas con filtros y paginación; la API no permite editarlas ni borrarlas. El historial operativo del alumno reúne clases, asistencias, recuperaciones y pagos anteriores y posteriores a E8, incluso si el alumno está inactivo. El frontend incorpora ambas vistas. La decisión se explica en [ADR-005](adr/005-auditoria-explicita-e-historial.md).

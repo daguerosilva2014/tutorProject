@@ -161,6 +161,21 @@ export async function getClasses(token: string, filters: ClassFilters, signal: A
   return readResponse<PageResult<AcademyClass>>(response)
 }
 
+/** Trae todas las clases del rango recorriendo las páginas, para que el calendario no oculte ninguna. */
+export async function getClassesInRange(token: string, from: string, to: string, signal: AbortSignal): Promise<AcademyClass[]> {
+  const filters: ClassFilters = { from, to, teacherId: '', status: 'ALL' }
+  const classes: AcademyClass[] = []
+  let page = 0
+  let totalPages = 1
+  while (page < totalPages) {
+    const result = await getClasses(token, filters, signal, { page, size: SELECTOR_PAGE_SIZE })
+    classes.push(...result.items)
+    totalPages = result.totalPages
+    page++
+  }
+  return classes
+}
+
 export function getClass(token: string, id: string): Promise<AcademyClass> {
   return authorizedRequest(`/api/v1/classes/${id}`, token, 'GET')
 }
