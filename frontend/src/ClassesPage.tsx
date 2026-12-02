@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, getActiveTeachers, getClasses, type AcademyClass, type ClassFilters, type Session, type Teacher } from './api'
+import { ApiError, getActiveTeachers, getClasses, type AcademyClass, type ClassFilters, type PageResult, type Session, type Teacher } from './api'
 import ClassPanel from './ClassPanel'
+import Pagination from './Pagination'
+import { hasMoreResults, MORE_RESULTS_NOTICE } from './ui'
 
 const emptyFilters: ClassFilters = { from: '', to: '', teacherId: '', status: 'ALL' }
 
 export default function ClassesPage({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [classes, setClasses] = useState<AcademyClass[]>([])
+  const [result, setResult] = useState<PageResult<AcademyClass> | null>(null)
+  const [page, setPage] = useState(0)
   const [draftFilters, setDraftFilters] = useState<ClassFilters>(emptyFilters)
   const [filters, setFilters] = useState<ClassFilters>(emptyFilters)
   const [filterError, setFilterError] = useState('')
@@ -14,6 +17,7 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
   const [reloadKey, setReloadKey] = useState(0)
   const [selection, setSelection] = useState<{ kind: 'new' } | { kind: 'class'; id: string } | null>(null)
   const [teachers, setTeachers] = useState<Teacher[]>([])
+  const [teachersTruncated, setTeachersTruncated] = useState(false)
   const [teachersLoading, setTeachersLoading] = useState(session.user.role === 'ADMIN')
   const [teachersError, setTeachersError] = useState(false)
   const [teachersReloadKey, setTeachersReloadKey] = useState(0)
@@ -22,7 +26,7 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
     if (session.user.role !== 'ADMIN') return
     let active = true
     getActiveTeachers(session.accessToken)
-      .then(result => { if (active) setTeachers(result) })
+      .then(teacherPage => { if (active) { setTeachers(teacherPage.items); setTeachersTruncated(hasMoreResults(teacherPage)) } })
       .catch(caught => {
         if (!active) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -34,8 +38,8 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
 
   useEffect(() => {
     const controller = new AbortController()
-    getClasses(session.accessToken, filters, controller.signal)
-      .then(setClasses)
+    getClasses(session.accessToken, filters, controller.signal, { page })
+      .then(setResult)
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -43,7 +47,7 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [session.accessToken, filters, reloadKey, onLogout])
+  }, [session.accessToken, filters, page, reloadKey, onLogout])
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -54,6 +58,7 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
     setFilterError('')
     setError('')
     setLoading(true)
+    setPage(0)
     setFilters({ ...draftFilters })
   }
 
@@ -63,6 +68,13 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
     setFilterError('')
     setError('')
     setLoading(true)
+    setPage(0)
+  }
+
+  function changePage(value: number) {
+    setError('')
+    setLoading(true)
+    setPage(value)
   }
 
   function refresh() {
@@ -80,7 +92,7 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
   return <main className="content">
     <div className="page-heading"><div><span className="eyebrow">Agenda</span><h1>Clases</h1><p className="muted">Programá y consultá las clases de la academia.</p></div>
       <div className="heading-actions"><button className="primary-button" type="button" onClick={() => setSelection({ kind: 'new' })}>Programar clase</button>
-        <div className="count-card"><span>Total mostrado</span><strong>{loading || error ? '—' : classes.length}</strong></div></div></div>
+        <div className="count-card"><span>Total</span><strong>{loading || error || !result ? '—' : result.totalItems}</strong></div></div></div>
     {selection && <ClassPanel key={selection.kind === 'new' ? 'new' : selection.id} session={session}
       classId={selection.kind === 'class' ? selection.id : null} teachers={teachers} teachersLoading={teachersLoading} teachersError={teachersError}
       onClose={() => setSelection(null)} onLogout={onLogout} onSaved={refresh} onRetryTeachers={retryTeachers} />}
@@ -97,16 +109,18 @@ export default function ClassesPage({ session, onLogout }: { session: Session; o
           </select></div>}
           <div className="filter-actions"><button className="secondary-button" type="submit">Aplicar filtros</button><button className="text-button" type="button" onClick={clearFilters}>Limpiar</button></div>
           {filterError && <p className="form-error filter-error" role="alert">{filterError}</p>}
+          {teachersTruncated && <p className="muted filter-error" role="status">{MORE_RESULTS_NOTICE}</p>}
         </form></div>
       {loading ? <div className="list-message" role="status">Cargando clases…</div> :
         error ? <div className="list-message" role="alert"><p>{error}</p><button className="secondary-button" type="button" onClick={refresh}>Reintentar</button></div> :
-        classes.length === 0 ? <div className="list-message"><h3>No se encontraron clases</h3><p>Probá con otros filtros o programá una clase nueva.</p></div> :
-        <div className="table-scroll"><table><thead><tr><th scope="col">Fecha</th><th scope="col">Horario</th><th scope="col">Profesor</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-          <tbody>{classes.map(academyClass => <tr key={academyClass.id}><td>{academyClass.date.split('-').reverse().join('/')}</td>
+        !result || result.items.length === 0 ? <div className="list-message"><h3>No se encontraron clases</h3><p>Probá con otros filtros o programá una clase nueva.</p></div> :
+        <><div className="table-scroll"><table><thead><tr><th scope="col">Fecha</th><th scope="col">Horario</th><th scope="col">Profesor</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+          <tbody>{result.items.map(academyClass => <tr key={academyClass.id}><td>{academyClass.date.split('-').reverse().join('/')}</td>
             <td>{academyClass.startTime.slice(0, 5)} a {academyClass.endTime.slice(0, 5)}</td><td>{academyClass.teacher.name}</td>
             <td><span className={`status-badge ${academyClass.status.toLowerCase()}`}>{academyClass.status === 'SCHEDULED' ? 'Programada' : academyClass.status === 'FINALIZED' ? 'Finalizada' : 'Cancelada'}</span></td>
             <td><button className="text-button" type="button" onClick={() => setSelection({ kind: 'class', id: academyClass.id })} aria-label={`Ver clase del ${academyClass.date} con ${academyClass.teacher.name}`}>Ver detalle</button></td>
-          </tr>)}</tbody></table></div>}
+          </tr>)}</tbody></table></div>
+        <Pagination result={result} itemLabel="clases" onPageChange={changePage} /></>}
     </section>
   </main>
 }

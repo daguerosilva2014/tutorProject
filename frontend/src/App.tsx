@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiError, getStudents, login, type Session, type Student } from './api'
+import { ApiError, getStudents, login, type PageResult, type Session, type Student } from './api'
+import Pagination from './Pagination'
 import StudentPanel from './StudentPanel'
 import SubjectsPage from './SubjectsPage'
 import ClassesPage from './ClassesPage'
@@ -79,7 +80,8 @@ function LoginPage({ onLogin }: { onLogin: (session: Session) => void }) {
 }
 
 function StudentsPage({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [students, setStudents] = useState<Student[]>([])
+  const [result, setResult] = useState<PageResult<Student> | null>(null)
+  const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('ALL')
@@ -90,8 +92,8 @@ function StudentsPage({ session, onLogout }: { session: Session; onLogout: () =>
 
   useEffect(() => {
     const controller = new AbortController()
-    getStudents(session.accessToken, search, status, controller.signal)
-      .then(setStudents)
+    getStudents(session.accessToken, search, status, controller.signal, { page })
+      .then(setResult)
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -99,13 +101,14 @@ function StudentsPage({ session, onLogout }: { session: Session; onLogout: () =>
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [session.accessToken, search, status, reloadKey, onLogout])
+  }, [session.accessToken, search, status, page, reloadKey, onLogout])
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)
     setError('')
     const term = searchInput.trim()
+    setPage(0)
     if (term === search) setReloadKey(key => key + 1)
     else setSearch(term)
   }
@@ -113,7 +116,14 @@ function StudentsPage({ session, onLogout }: { session: Session; onLogout: () =>
   function handleStatusChange(value: string) {
     setLoading(true)
     setError('')
+    setPage(0)
     setStatus(value)
+  }
+
+  function changePage(value: number) {
+    setLoading(true)
+    setError('')
+    setPage(value)
   }
 
   function retry() {
@@ -131,7 +141,7 @@ function StudentsPage({ session, onLogout }: { session: Session; onLogout: () =>
   return <main className="content">
       <div className="page-heading"><div><span className="eyebrow">Directorio</span><h1>Alumnos</h1><p className="muted">Consultá y administrá la información de cada alumno.</p></div>
         <div className="heading-actions"><button className="primary-button" type="button" onClick={() => setSelection({ kind: 'new' })}>Nuevo alumno</button>
-          <div className="count-card"><span>Total mostrado</span><strong>{loading || error ? '—' : students.length}</strong></div></div></div>
+          <div className="count-card"><span>Total</span><strong>{loading || error || !result ? '—' : result.totalItems}</strong></div></div></div>
       {selection && <StudentPanel key={selection.kind === 'new' ? 'new' : selection.id} token={session.accessToken}
         studentId={selection.kind === 'student' ? selection.id : null} onClose={() => setSelection(null)}
         onLogout={onLogout} onSaved={refreshAfterSave} />}
@@ -148,13 +158,14 @@ function StudentsPage({ session, onLogout }: { session: Session; onLogout: () =>
           </form></div>
         {loading ? <div className="list-message" role="status">Cargando alumnos…</div> :
           error ? <div className="list-message" role="alert"><p>{error}</p><button className="secondary-button" type="button" onClick={retry}>Reintentar</button></div> :
-          students.length === 0 ? <div className="list-message"><h3>No se encontraron alumnos</h3><p>Probá con otro nombre o estado, o creá uno nuevo.</p></div> :
-          <div className="table-scroll"><table><thead><tr><th scope="col">Alumno</th><th scope="col">Contacto</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-            <tbody>{students.map(student => <tr key={student.id}><td><strong>{student.name}</strong></td>
+          !result || result.items.length === 0 ? <div className="list-message"><h3>No se encontraron alumnos</h3><p>Probá con otro nombre o estado, o creá uno nuevo.</p></div> :
+          <><div className="table-scroll"><table><thead><tr><th scope="col">Alumno</th><th scope="col">Contacto</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+            <tbody>{result.items.map(student => <tr key={student.id}><td><strong>{student.name}</strong></td>
               <td>{student.contactNumber || <span className="muted">Sin número</span>}</td>
               <td><span className={`status-badge ${student.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{student.status === 'ACTIVE' ? 'Activo' : 'Inactivo'}</span></td>
               <td><button className="text-button" type="button" onClick={() => setSelection({ kind: 'student', id: student.id })} aria-label={`Ver detalle de ${student.name}`}>Ver detalle</button></td>
-            </tr>)}</tbody></table></div>}
+            </tr>)}</tbody></table></div>
+          <Pagination result={result} itemLabel="alumnos" onPageChange={changePage} /></>}
       </section>
   </main>
 }

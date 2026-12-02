@@ -4,6 +4,7 @@ import com.academia.exception.SubjectNotFoundException;
 import com.academia.model.Subject;
 import com.academia.model.SubjectStatus;
 import com.academia.repository.SubjectRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,9 +36,9 @@ public class SubjectService {
     }
 
     @Transactional(readOnly = true)
-    public List<Subject> findAll(SubjectStatus status, String search) {
+    public Page<Subject> findAll(SubjectStatus status, String search, int page, int size) {
         String term = search == null || search.isBlank() ? "" : search.trim();
-        return repository.search(status, term, Sort.by("name").ascending());
+        return repository.search(status, term, PageRequests.of(page, size, Sort.by("name", "id")));
     }
 
     @Transactional(readOnly = true)

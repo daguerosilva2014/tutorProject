@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, createUser, getUsers, updateUser, type ManagedUser, type Session } from './api'
+import { ApiError, createUser, getUsers, updateUser, type ManagedUser, type PageResult, type Session } from './api'
+import Pagination from './Pagination'
 import { describeApiError } from './ui'
 
 type UserForm = { name: string; username: string; password: string; role: ManagedUser['role']; enabled: boolean }
 const emptyForm: UserForm = { name: '', username: '', password: '', role: 'TEACHER', enabled: true }
 
 export default function UsersPage({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [users, setUsers] = useState<ManagedUser[]>([])
+  const [result, setResult] = useState<PageResult<ManagedUser> | null>(null)
+  const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<ManagedUser | 'new' | null>(null)
   const [form, setForm] = useState<UserForm>(emptyForm)
   const [roleFilter, setRoleFilter] = useState('ALL')
@@ -20,8 +22,8 @@ export default function UsersPage({ session, onLogout }: { session: Session; onL
 
   useEffect(() => {
     let active = true
-    getUsers(session.accessToken)
-      .then(result => { if (active) setUsers(result) })
+    getUsers(session.accessToken, { role: roleFilter, status: statusFilter }, { page })
+      .then(users => { if (active) setResult(users) })
       .catch(caught => {
         if (!active) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -29,7 +31,7 @@ export default function UsersPage({ session, onLogout }: { session: Session; onL
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [session.accessToken, reloadKey, onLogout])
+  }, [session.accessToken, roleFilter, statusFilter, page, reloadKey, onLogout])
 
   function openNew() {
     setSelected('new')
@@ -71,14 +73,25 @@ export default function UsersPage({ session, onLogout }: { session: Session; onL
     }
   }
 
-  const visible = users.filter(user => (roleFilter === 'ALL' || user.role === roleFilter) &&
-    (statusFilter === 'ALL' || user.enabled === (statusFilter === 'ACTIVE')))
+  function changeFilter(update: () => void) {
+    setError('')
+    setLoading(true)
+    setPage(0)
+    update()
+  }
+
+  function changePage(value: number) {
+    setError('')
+    setLoading(true)
+    setPage(value)
+  }
+
   const editingSelf = selected !== null && selected !== 'new' && selected.id === session.user.id
 
   return <main className="content">
     <div className="page-heading"><div><span className="eyebrow">Administración</span><h1>Usuarios</h1><p className="muted">Creá profesores y administrá quién puede ingresar.</p></div>
       <div className="heading-actions"><button className="primary-button" type="button" onClick={openNew}>Nuevo usuario</button>
-        <div className="count-card"><span>Total mostrado</span><strong>{loading || error ? '—' : visible.length}</strong></div></div></div>
+        <div className="count-card"><span>Total</span><strong>{loading || error || !result ? '—' : result.totalItems}</strong></div></div></div>
     {notice && <p className="form-success page-notice" role="status">{notice}</p>}
     {selected && <section className="entity-panel" aria-labelledby="user-panel-title">
       <div className="panel-heading"><div><span className="eyebrow">Administración de usuarios</span><h2 id="user-panel-title">{selected === 'new' ? 'Nuevo usuario' : 'Editar usuario'}</h2></div>
@@ -96,10 +109,11 @@ export default function UsersPage({ session, onLogout }: { session: Session; onL
       </form>
     </section>}
     <section className="list-card" aria-labelledby="users-list-title"><div className="list-toolbar"><div><h2 id="users-list-title">Listado de usuarios</h2><p className="muted">La contraseña no se muestra después de crear la cuenta.</p></div>
-      <div className="filters"><label className="sr-only" htmlFor="users-role-filter">Filtrar por rol</label><select id="users-role-filter" value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="ALL">Todos los roles</option><option value="ADMIN">Administradores</option><option value="TEACHER">Profesores</option></select>
-        <label className="sr-only" htmlFor="users-status-filter">Filtrar por estado</label><select id="users-status-filter" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="ALL">Todos los estados</option><option value="ACTIVE">Habilitados</option><option value="INACTIVE">Deshabilitados</option></select></div></div>
-      {loading ? <div className="list-message" role="status">Cargando usuarios…</div> : error ? <div className="list-message" role="alert"><p>{error}</p><button className="secondary-button" type="button" onClick={() => { setError(''); setLoading(true); setReloadKey(key => key + 1) }}>Reintentar</button></div> : visible.length === 0 ? <div className="list-message">No se encontraron usuarios.</div> :
-        <div className="table-scroll"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{visible.map(user => <tr key={user.id}><td><strong>{user.name}</strong></td><td>{user.username}</td><td>{user.role === 'ADMIN' ? 'Administrador' : 'Profesor'}</td><td><span className={`status-badge ${user.enabled ? 'active' : 'inactive'}`}>{user.enabled ? 'Habilitado' : 'Deshabilitado'}</span></td><td><button className="text-button" type="button" onClick={() => openEdit(user)} aria-label={`Editar a ${user.name}`}>Editar</button></td></tr>)}</tbody></table></div>}
+      <div className="filters"><label className="sr-only" htmlFor="users-role-filter">Filtrar por rol</label><select id="users-role-filter" value={roleFilter} onChange={event => { const value = event.target.value; changeFilter(() => setRoleFilter(value)) }}><option value="ALL">Todos los roles</option><option value="ADMIN">Administradores</option><option value="TEACHER">Profesores</option></select>
+        <label className="sr-only" htmlFor="users-status-filter">Filtrar por estado</label><select id="users-status-filter" value={statusFilter} onChange={event => { const value = event.target.value; changeFilter(() => setStatusFilter(value)) }}><option value="ALL">Todos los estados</option><option value="ACTIVE">Habilitados</option><option value="INACTIVE">Deshabilitados</option></select></div></div>
+      {loading ? <div className="list-message" role="status">Cargando usuarios…</div> : error ? <div className="list-message" role="alert"><p>{error}</p><button className="secondary-button" type="button" onClick={() => { setError(''); setLoading(true); setReloadKey(key => key + 1) }}>Reintentar</button></div> : !result || result.items.length === 0 ? <div className="list-message">No se encontraron usuarios.</div> :
+        <><div className="table-scroll"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{result.items.map(user => <tr key={user.id}><td><strong>{user.name}</strong></td><td>{user.username}</td><td>{user.role === 'ADMIN' ? 'Administrador' : 'Profesor'}</td><td><span className={`status-badge ${user.enabled ? 'active' : 'inactive'}`}>{user.enabled ? 'Habilitado' : 'Deshabilitado'}</span></td><td><button className="text-button" type="button" onClick={() => openEdit(user)} aria-label={`Editar a ${user.name}`}>Editar</button></td></tr>)}</tbody></table></div>
+        <Pagination result={result} itemLabel="usuarios" onPageChange={changePage} /></>}
     </section>
   </main>
 }

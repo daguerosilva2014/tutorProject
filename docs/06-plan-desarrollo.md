@@ -733,4 +733,8 @@ Primera entrega: pruebas sobre PostgreSQL. Toda la suite corre sobre PostgreSQL 
 
 Verificación: 60 tests correctos con el perfil `test` sobre PostgreSQL 16; Flyway aplicó las 14 migraciones desde cero. No fue necesario corregir consultas ni migraciones.
 
-Pendiente en E9: paginación, filtros y ordenamiento de los listados restantes; revisión de endpoints, permisos y errores; datos de desarrollo reproducibles; Docker Compose de la aplicación; prueba manual guiada del MVP.
+Segunda entrega: paginación. `GET /users`, `/students`, `/subjects` y `/classes` devuelven `PageResponse` (`page` desde 0, `size` entre 1 y 100, 20 por defecto) con orden fijo y desempate por `id`; un valor fuera de rango responde `400 INVALID_PAGE`. Las colecciones anidadas siguen como arrays. El frontend agrega paginación a los cuatro listados, aplica en el backend los filtros de usuarios que antes se resolvían en el navegador y limita los selectores a 100 opciones con aviso cuando hay más.
+
+Verificación: 62 tests de backend correctos sobre PostgreSQL, incluidos metadatos de página, orden estable con nombres repetidos, parámetros inválidos y paginación de un profesor limitada a sus clases. Frontend: `npm test` (15 tests), `npm run lint` y `npm run build` correctos. Falta la revisión manual en el navegador.
+
+Pendiente en E9: revisión de endpoints, permisos y errores (incluye unificar los errores de paginación de historial y auditoría); datos de desarrollo reproducibles; Docker Compose de la aplicación; prueba manual guiada del MVP.

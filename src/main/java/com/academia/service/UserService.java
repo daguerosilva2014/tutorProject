@@ -7,12 +7,12 @@ import com.academia.model.UserStatus;
 import com.academia.model.UserRole;
 import com.academia.model.User;
 import com.academia.repository.UserRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -49,8 +49,8 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<User> findAll(UserRole role, UserStatus status) {
-        return repository.search(role, status, Sort.by("name").ascending());
+    public Page<User> findAll(UserRole role, UserStatus status, int page, int size) {
+        return repository.search(role, status, PageRequests.of(page, size, Sort.by("name", "id")));
     }
 
     @Transactional(readOnly = true)

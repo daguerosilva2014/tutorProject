@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, addParticipant, assignRecovery, createParticipationPayment, getClasses, getPackages, getParticipants, getParticipationPayments, getStudents, getSubjects, recordAttendance, replaceParticipationSubjects, type AcademyClass, type Participation, type Payment, type PaymentInput, type Student, type Subject } from './api'
+import { ApiError, addParticipant, assignRecovery, createParticipationPayment, getClasses, getPackages, getParticipants, getParticipationPayments, getStudents, getSubjects, recordAttendance, replaceParticipationSubjects, SELECTOR_PAGE_SIZE, type AcademyClass, type Participation, type Payment, type PaymentInput, type Student, type Subject } from './api'
 import PaymentForm from './PaymentForm'
-import { describeApiError, formatDate, formatMoney } from './ui'
+import { describeApiError, formatDate, formatMoney, hasMoreResults, MORE_RESULTS_NOTICE } from './ui'
 
 function SubjectChoices({ idPrefix, choices, selected, onChange }: {
   idPrefix: string
@@ -20,6 +20,7 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
   const [participants, setParticipants] = useState<Participation[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [subjects, setSubjects] = useState<Subject[]>([])
+  const [choicesTruncated, setChoicesTruncated] = useState(false)
   const [loading, setLoading] = useState(true)
   const [choicesLoading, setChoicesLoading] = useState(academyClass.status === 'SCHEDULED')
   const [error, setError] = useState('')
@@ -41,6 +42,7 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
   const [payments, setPayments] = useState<Payment[]>([])
   const [paymentsLoading, setPaymentsLoading] = useState(false)
   const [recoveryClasses, setRecoveryClasses] = useState<AcademyClass[]>([])
+  const [recoveryTruncated, setRecoveryTruncated] = useState(false)
   const [recoveryLoading, setRecoveryLoading] = useState(false)
   const [showRecovery, setShowRecovery] = useState(false)
   const [targetClassId, setTargetClassId] = useState('')
@@ -61,8 +63,14 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
   useEffect(() => {
     if (academyClass.status !== 'SCHEDULED') return
     const controller = new AbortController()
-    Promise.all([getStudents(token, '', 'ACTIVE', controller.signal), getSubjects(token, '', 'ACTIVE', controller.signal)])
-      .then(([studentList, subjectList]) => { if (!controller.signal.aborted) { setStudents(studentList); setSubjects(subjectList) } })
+    const all = { size: SELECTOR_PAGE_SIZE }
+    Promise.all([getStudents(token, '', 'ACTIVE', controller.signal, all), getSubjects(token, '', 'ACTIVE', controller.signal, all)])
+      .then(([studentPage, subjectPage]) => {
+        if (controller.signal.aborted) return
+        setStudents(studentPage.items)
+        setSubjects(subjectPage.items)
+        setChoicesTruncated(hasMoreResults(studentPage) || hasMoreResults(subjectPage))
+      })
       .catch(caught => {
         if (controller.signal.aborted) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -179,8 +187,9 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
     setTargetClassId('')
     setShowRecovery(true)
     try {
-      const candidates = await getClasses(token, { from: academyClass.date, to: '', teacherId: '', status: 'SCHEDULED' }, new AbortController().signal)
-      setRecoveryClasses(candidates.filter(item => item.id !== academyClass.id))
+      const candidates = await getClasses(token, { from: academyClass.date, to: '', teacherId: '', status: 'SCHEDULED' }, new AbortController().signal, { size: SELECTOR_PAGE_SIZE })
+      setRecoveryClasses(candidates.items.filter(item => item.id !== academyClass.id))
+      setRecoveryTruncated(hasMoreResults(candidates))
     } catch (caught) { handleActionError(caught) }
     finally { setRecoveryLoading(false) }
   }
@@ -218,6 +227,7 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
     {showAdd && academyClass.status === 'SCHEDULED' && <form className="entity-form inner-form" onSubmit={create}>
       {choicesLoading ? <p role="status">Cargando alumnos y materias…</p> : <>
+        {choicesTruncated && <p className="field-wide muted" role="status">{MORE_RESULTS_NOTICE}</p>}
         <div className="field"><label htmlFor="participation-student">Alumno *</label><select id="participation-student" required value={studentId} onChange={event => chooseStudent(event.target.value)}><option value="">Seleccionar alumno</option>{students.filter(student => !participants.some(item => item.student.id === student.id)).map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</select></div>
         <div className="field"><label htmlFor="participation-mode">Modalidad de cobro *</label><select id="participation-mode" value={billingMode} onChange={event => chooseBillingMode(event.target.value as 'PACKAGE' | 'PER_CLASS')}><option value="PACKAGE">Paquete</option><option value="PER_CLASS">Clase individual</option></select></div>
         {billingMode === 'PACKAGE' && studentId && <p className="field-wide muted" role="status">{packageError || (packageBalance === null ? 'Consultando paquetes…' : packageBalance > 0 ? `Clases disponibles en paquetes: ${packageBalance}` : 'El alumno no tiene clases disponibles. Creá un paquete desde su detalle antes de asignarlo.')}</p>}
@@ -243,7 +253,7 @@ export default function ClassParticipants({ token, academyClass, onLogout }: { t
       </div>}
       {canRecover && <><button className="secondary-button" type="button" onClick={openRecovery}>Asignar recuperación</button>
         {showRecovery && <form className="entity-form inner-form" onSubmit={saveRecovery}><div className="field field-wide"><label htmlFor="recovery-target">Clase destino *</label><select id="recovery-target" required value={targetClassId} onChange={event => setTargetClassId(event.target.value)} disabled={recoveryLoading}><option value="">Seleccionar clase</option>{recoveryClasses.map(item => <option key={item.id} value={item.id}>{formatDate(item.date)} · {item.startTime.slice(0, 5)} · {item.teacher.name}</option>)}</select></div>
-          {recoveryLoading ? <p role="status">Buscando clases programadas…</p> : recoveryClasses.length === 0 ? <p className="muted">No hay clases destino disponibles.</p> : null}
+          {recoveryLoading ? <p role="status">Buscando clases programadas…</p> : recoveryClasses.length === 0 ? <p className="muted">No hay clases destino disponibles.</p> : recoveryTruncated ? <p className="muted" role="status">{MORE_RESULTS_NOTICE}</p> : null}
           <div className="panel-actions"><button className="primary-button" type="submit" disabled={busy || recoveryLoading || recoveryClasses.length === 0}>{busy ? 'Asignando…' : 'Confirmar recuperación'}</button><button className="secondary-button" type="button" onClick={() => setShowRecovery(false)}>Cancelar</button></div></form>}
       </>}
     </div>}

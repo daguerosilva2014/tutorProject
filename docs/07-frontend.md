@@ -34,6 +34,8 @@ Abrir la URL de Vite, habitualmente `http://localhost:5173`. El backend usa la b
 - La modalidad `PACKAGE` requiere que el alumno tenga clases disponibles en algún paquete. `PER_CLASS` requiere un precio individual. Las materias son opcionales.
 - Un aviso de ausencia se envía sin fecha ni hora aportadas por el navegador. El backend decide si llega con la anticipación suficiente para justificarla. La marca de asistencia ya registrada no se cambia.
 - Los pagos por clase aparecen cuando la clase está `FINALIZED` y la participación es `PER_CLASS`. Una recuperación se ofrece solo para una participación con ausencia justificada, sin consumo y con clase original finalizada; el backend verifica también la clase destino.
+- Los listados de alumnos, materias, clases y usuarios están paginados de a 20 elementos; cambiar un filtro vuelve a la primera página y la tarjeta de total muestra `totalItems`. Los filtros de usuarios por rol y estado se aplican en el backend.
+- Los selectores (alumnos y materias al asignar participantes, profesores, clases destino de una recuperación) piden hasta 100 opciones, el máximo de la API. Si existen más, muestran un aviso para refinar la búsqueda en lugar de ocultarlas sin avisar.
 - Los formularios muestran carga, errores y confirmación. El frontend limita el importe de un pago al saldo mostrado, y el backend vuelve a validarlo antes de guardar.
 
 ## Sesión y verificación

@@ -3,6 +3,7 @@ package com.academia.controller;
 import com.academia.dto.request.CreateAcademyClassRequest;
 import com.academia.dto.request.UpdateAcademyClassRequest;
 import com.academia.dto.response.AcademyClassResponse;
+import com.academia.dto.response.PageResponse;
 import com.academia.model.ClassStatus;
 import com.academia.service.AcademyClassService;
 import jakarta.validation.Valid;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -32,13 +32,15 @@ public class AcademyClassController {
     }
 
     @GetMapping
-    public List<AcademyClassResponse> findAll(Authentication authentication,
-                                              @RequestParam(required = false) LocalDate from,
-                                              @RequestParam(required = false) LocalDate to,
-                                              @RequestParam(required = false) UUID teacherId,
-                                              @RequestParam(required = false) ClassStatus status) {
-        return service.findAll(authentication.getName(), from, to, teacherId, status).stream()
-                .map(AcademyClassResponse::from).toList();
+    public PageResponse<AcademyClassResponse> findAll(Authentication authentication,
+                                                      @RequestParam(required = false) LocalDate from,
+                                                      @RequestParam(required = false) LocalDate to,
+                                                      @RequestParam(required = false) UUID teacherId,
+                                                      @RequestParam(required = false) ClassStatus status,
+                                                      @RequestParam(defaultValue = "0") int page,
+                                                      @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.from(service.findAll(authentication.getName(), from, to, teacherId, status, page, size)
+                .map(AcademyClassResponse::from));
     }
 
     @PostMapping

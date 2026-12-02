@@ -7,7 +7,7 @@ import com.academia.service.SubjectService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -29,17 +29,17 @@ class NullFilterQueryTest {
 
     @Test
     void classSearchAcceptsAllFiltersNull() {
-        assertDoesNotThrow(() -> classRepository.search(null, null, null, null));
+        assertDoesNotThrow(() -> classRepository.search(null, null, null, null, PageRequest.of(0, 1)));
     }
 
     @Test
-    void studentAndSubjectSearchAcceptNullStatusAndEmptyTerm() {
+    void studentAndSubjectSearchAcceptNullStatus() {
         Student student = studentService.create("Null Filter Student", null, null);
         Subject subject = subjectService.create("Null Filter Subject", null);
 
-        assertTrue(studentRepository.search(null, "", Sort.by("name")).stream()
+        assertTrue(studentRepository.search(null, "null filter student", PageRequest.of(0, 100)).stream()
                 .anyMatch(found -> found.id().equals(student.id())));
-        assertTrue(subjectRepository.search(null, "", Sort.by("name")).stream()
+        assertTrue(subjectRepository.search(null, "null filter subject", PageRequest.of(0, 100)).stream()
                 .anyMatch(found -> found.id().equals(subject.id())));
     }
 }

@@ -3,6 +3,7 @@ package com.academia.controller;
 import com.academia.dto.request.ChangeSubjectStatusRequest;
 import com.academia.dto.request.CreateSubjectRequest;
 import com.academia.dto.request.UpdateSubjectRequest;
+import com.academia.dto.response.PageResponse;
 import com.academia.dto.response.SubjectResponse;
 import com.academia.model.SubjectStatus;
 import com.academia.service.SubjectService;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -32,9 +32,11 @@ public class SubjectController {
     }
 
     @GetMapping
-    public List<SubjectResponse> findAll(@RequestParam(required = false) SubjectStatus status,
-                                         @RequestParam(required = false) String search) {
-        return service.findAll(status, search).stream().map(SubjectResponse::from).toList();
+    public PageResponse<SubjectResponse> findAll(@RequestParam(required = false) SubjectStatus status,
+                                                 @RequestParam(required = false) String search,
+                                                 @RequestParam(defaultValue = "0") int page,
+                                                 @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.from(service.findAll(status, search, page, size).map(SubjectResponse::from));
     }
 
     @PostMapping

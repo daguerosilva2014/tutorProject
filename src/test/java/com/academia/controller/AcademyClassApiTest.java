@@ -65,19 +65,19 @@ class AcademyClassApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.startTime").value("17:00:00"));
 
-        mockMvc.perform(get("/api/v1/classes?from=2026-11-16&to=2026-11-16&status=SCHEDULED")
+        mockMvc.perform(get("/api/v1/classes?from=2026-11-16&to=2026-11-16&status=SCHEDULED&size=100")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isNotEmpty());
 
-        mockMvc.perform(get("/api/v1/classes?from=2026-11-16")
+        mockMvc.perform(get("/api/v1/classes?from=2026-11-16&size=100")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty());
-        mockMvc.perform(get("/api/v1/classes?to=2026-11-16")
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isNotEmpty());
+        mockMvc.perform(get("/api/v1/classes?to=2026-11-16&size=100")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isNotEmpty());
 
         mockMvc.perform(post("/api/v1/classes/{id}/cancel", id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -123,15 +123,17 @@ class AcademyClassApiTest {
                         .header("Authorization", "Bearer " + teacherToken))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/v1/classes")
+        String ownClassId = createClass(adminToken, teacher.id());
+        mockMvc.perform(get("/api/v1/classes?size=1")
                         .header("Authorization", "Bearer " + teacherToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + classId + "')]").isEmpty());
+                .andExpect(jsonPath("$.items[0].id").value(ownClassId))
+                .andExpect(jsonPath("$.totalItems").value(1));
 
-        mockMvc.perform(get("/api/v1/classes?teacherId=" + otherTeacher.id())
+        mockMvc.perform(get("/api/v1/classes?size=100&teacherId=" + otherTeacher.id())
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + classId + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == '" + classId + "')]").isNotEmpty());
 
         mockMvc.perform(patch("/api/v1/classes/{id}", classId)
                         .header("Authorization", "Bearer " + adminToken)

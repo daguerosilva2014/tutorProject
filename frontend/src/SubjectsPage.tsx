@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, getSubjects, type Session, type Subject } from './api'
+import { ApiError, getSubjects, type PageResult, type Session, type Subject } from './api'
+import Pagination from './Pagination'
 import SubjectPanel from './SubjectPanel'
 
 export default function SubjectsPage({ session, onLogout }: { session: Session; onLogout: () => void }) {
-  const [subjects, setSubjects] = useState<Subject[]>([])
+  const [result, setResult] = useState<PageResult<Subject> | null>(null)
+  const [page, setPage] = useState(0)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('ALL')
@@ -14,8 +16,8 @@ export default function SubjectsPage({ session, onLogout }: { session: Session; 
 
   useEffect(() => {
     const controller = new AbortController()
-    getSubjects(session.accessToken, search, status, controller.signal)
-      .then(setSubjects)
+    getSubjects(session.accessToken, search, status, controller.signal, { page })
+      .then(setResult)
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return
         if (caught instanceof ApiError && caught.status === 401) { onLogout(); return }
@@ -23,13 +25,14 @@ export default function SubjectsPage({ session, onLogout }: { session: Session; 
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [session.accessToken, search, status, reloadKey, onLogout])
+  }, [session.accessToken, search, status, page, reloadKey, onLogout])
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)
     setError('')
     const term = searchInput.trim()
+    setPage(0)
     if (term === search) setReloadKey(key => key + 1)
     else setSearch(term)
   }
@@ -37,7 +40,14 @@ export default function SubjectsPage({ session, onLogout }: { session: Session; 
   function handleStatusChange(value: string) {
     setLoading(true)
     setError('')
+    setPage(0)
     setStatus(value)
+  }
+
+  function changePage(value: number) {
+    setLoading(true)
+    setError('')
+    setPage(value)
   }
 
   function refresh() {
@@ -49,7 +59,7 @@ export default function SubjectsPage({ session, onLogout }: { session: Session; 
   return <main className="content">
     <div className="page-heading"><div><span className="eyebrow">Catálogo</span><h1>Materias</h1><p className="muted">Organizá las materias disponibles para las clases.</p></div>
       <div className="heading-actions"><button className="primary-button" type="button" onClick={() => setSelection({ kind: 'new' })}>Nueva materia</button>
-        <div className="count-card"><span>Total mostrado</span><strong>{loading || error ? '—' : subjects.length}</strong></div></div></div>
+        <div className="count-card"><span>Total</span><strong>{loading || error || !result ? '—' : result.totalItems}</strong></div></div></div>
     {selection && <SubjectPanel key={selection.kind === 'new' ? 'new' : selection.id} token={session.accessToken}
       subjectId={selection.kind === 'subject' ? selection.id : null} onClose={() => setSelection(null)}
       onLogout={onLogout} onSaved={refresh} />}
@@ -66,13 +76,14 @@ export default function SubjectsPage({ session, onLogout }: { session: Session; 
         </form></div>
       {loading ? <div className="list-message" role="status">Cargando materias…</div> :
         error ? <div className="list-message" role="alert"><p>{error}</p><button className="secondary-button" type="button" onClick={refresh}>Reintentar</button></div> :
-        subjects.length === 0 ? <div className="list-message"><h3>No se encontraron materias</h3><p>Probá con otro nombre o estado, o creá una nueva.</p></div> :
-        <div className="table-scroll"><table><thead><tr><th scope="col">Materia</th><th scope="col">Descripción</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-          <tbody>{subjects.map(subject => <tr key={subject.id}><td><strong>{subject.name}</strong></td>
+        !result || result.items.length === 0 ? <div className="list-message"><h3>No se encontraron materias</h3><p>Probá con otro nombre o estado, o creá una nueva.</p></div> :
+        <><div className="table-scroll"><table><thead><tr><th scope="col">Materia</th><th scope="col">Descripción</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+          <tbody>{result.items.map(subject => <tr key={subject.id}><td><strong>{subject.name}</strong></td>
             <td>{subject.description || <span className="muted">Sin descripción</span>}</td>
             <td><span className={`status-badge ${subject.status === 'ACTIVE' ? 'active' : 'inactive'}`}>{subject.status === 'ACTIVE' ? 'Activa' : 'Inactiva'}</span></td>
             <td><button className="text-button" type="button" onClick={() => setSelection({ kind: 'subject', id: subject.id })} aria-label={`Ver detalle de ${subject.name}`}>Ver detalle</button></td>
-          </tr>)}</tbody></table></div>}
+          </tr>)}</tbody></table></div>
+        <Pagination result={result} itemLabel="materias" onPageChange={changePage} /></>}
     </section>
   </main>
 }

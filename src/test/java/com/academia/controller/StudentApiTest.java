@@ -13,7 +13,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -31,7 +34,7 @@ class StudentApiTest {
 
     @BeforeEach
     void ensureTeacherExists() {
-        if (userService.findAll(UserRole.TEACHER, null).stream().noneMatch(u -> u.username().equals("student.teacher"))) {
+        if (userService.findAll(UserRole.TEACHER, null, 0, 100).stream().noneMatch(u -> u.username().equals("student.teacher"))) {
             userService.create("Teacher", "student.teacher", "Teacher123!", UserRole.TEACHER);
         }
     }
@@ -70,7 +73,7 @@ class StudentApiTest {
         mockMvc.perform(get("/api/v1/students?status=INACTIVE&search=updated")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isNotEmpty());
 
         mockMvc.perform(patch("/api/v1/students/{id}/status", id)
                         .header("Authorization", "Bearer " + token)
@@ -99,6 +102,46 @@ class StudentApiTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void paginatesWithStableOrderWhenNamesRepeat() throws Exception {
+        String token = token();
+        String name = "Paged " + UUID.randomUUID();
+        List<String> expectedOrder = Stream.of(createStudent(token, name), createStudent(token, name)).sorted().toList();
+
+        for (int page = 0; page < 2; page++) {
+            mockMvc.perform(get("/api/v1/students")
+                            .param("search", name).param("page", String.valueOf(page)).param("size", "1")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items.length()").value(1))
+                    .andExpect(jsonPath("$.items[0].id").value(expectedOrder.get(page)))
+                    .andExpect(jsonPath("$.page").value(page))
+                    .andExpect(jsonPath("$.size").value(1))
+                    .andExpect(jsonPath("$.totalItems").value(2))
+                    .andExpect(jsonPath("$.totalPages").value(2));
+        }
+    }
+
+    @Test
+    void rejectsInvalidPageParameters() throws Exception {
+        String token = token();
+        for (String query : List.of("page=-1", "size=0", "size=101")) {
+            mockMvc.perform(get("/api/v1/students?" + query).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_PAGE"));
+        }
+    }
+
+    private String createStudent(String token, String name) throws Exception {
+        String body = mockMvc.perform(post("/api/v1/students")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", name))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(body).get("id").asText();
     }
 
     private String token() throws Exception {

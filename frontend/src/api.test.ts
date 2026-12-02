@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getAuditEntries, getClass, getClasses, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudentHistory, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser } from './api'
+import { addParticipant, assignRecovery, cancelClass, changeStudentStatus, changeSubjectStatus, createClass, createPackage, createPackagePayment, createParticipationPayment, createStudent, createSubject, createUser, getActiveTeachers, getAuditEntries, getClass, getClasses, getPackage, getPackagePayments, getPackages, getParticipants, getParticipationPayments, getStudent, getStudentHistory, getStudents, getSubject, getSubjects, getUsers, login, recordAttendance, replaceParticipationSubjects, updateClass, updateStudent, updateSubject, updateUser, SELECTOR_PAGE_SIZE } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -22,16 +22,25 @@ describe('API del frontend', () => {
     await expect(login('ana', 'incorrecta')).rejects.toMatchObject({ status: 401 })
   })
 
-  it('consulta alumnos con token, búsqueda y estado', async () => {
-    const students = [{ id: '1', name: 'Juan', contactNumber: null, status: 'ACTIVE' }]
+  it('consulta alumnos paginados con token, búsqueda, estado y página por defecto', async () => {
+    const students = { items: [{ id: '1', name: 'Juan', contactNumber: null, status: 'ACTIVE' }], page: 0, size: 20, totalItems: 1, totalPages: 1 }
     const fetchMock = vi.fn().mockResolvedValue(Response.json(students))
     vi.stubGlobal('fetch', fetchMock)
     const signal = new AbortController().signal
 
     await expect(getStudents('token-de-prueba', 'Juan Pérez', 'ACTIVE', signal)).resolves.toEqual(students)
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/students?search=Juan+P%C3%A9rez&status=ACTIVE', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/students?search=Juan+P%C3%A9rez&status=ACTIVE&page=0&size=20', {
       headers: { Authorization: 'Bearer token-de-prueba' }, signal,
     })
+  })
+
+  it('pide la página indicada y omite los filtros "todos"', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ items: [], page: 2, size: 100, totalItems: 0, totalPages: 0 })))
+    vi.stubGlobal('fetch', fetchMock)
+    const signal = new AbortController().signal
+
+    await getStudents('token', '', 'ALL', signal, { page: 2, size: SELECTOR_PAGE_SIZE })
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/students?page=2&size=100', { headers: { Authorization: 'Bearer token' }, signal })
   })
 
   it('crea y modifica alumnos con los campos opcionales y el token', async () => {
@@ -66,13 +75,13 @@ describe('API del frontend', () => {
   })
 
   it('lista materias con filtros y autorización', async () => {
-    const subjects = [{ id: '123', name: 'Matemática', description: null, status: 'ACTIVE' }]
+    const subjects = { items: [{ id: '123', name: 'Matemática', description: null, status: 'ACTIVE' }], page: 0, size: 20, totalItems: 1, totalPages: 1 }
     const fetchMock = vi.fn().mockResolvedValue(Response.json(subjects))
     vi.stubGlobal('fetch', fetchMock)
     const signal = new AbortController().signal
 
     await expect(getSubjects('token-de-prueba', 'Matemática', 'ACTIVE', signal)).resolves.toEqual(subjects)
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/subjects?search=Matem%C3%A1tica&status=ACTIVE', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/subjects?search=Matem%C3%A1tica&status=ACTIVE&page=0&size=20', {
       headers: { Authorization: 'Bearer token-de-prueba' }, signal,
     })
   })
@@ -109,11 +118,11 @@ describe('API del frontend', () => {
     const signal = new AbortController().signal
 
     await getActiveTeachers('token-de-prueba')
-    await getClasses('token-de-prueba', { from: '2026-11-10', to: '2026-11-20', teacherId: 'profesor-1', status: 'SCHEDULED' }, signal)
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/users?role=TEACHER&status=ACTIVE', {
+    await getClasses('token-de-prueba', { from: '2026-11-10', to: '2026-11-20', teacherId: 'profesor-1', status: 'SCHEDULED' }, signal, { page: 1 })
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/users?role=TEACHER&status=ACTIVE&page=0&size=100', {
       method: 'GET', headers: { Authorization: 'Bearer token-de-prueba' },
     })
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/classes?from=2026-11-10&to=2026-11-20&teacherId=profesor-1&status=SCHEDULED', {
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/classes?from=2026-11-10&to=2026-11-20&teacherId=profesor-1&status=SCHEDULED&page=1&size=20', {
       headers: { Authorization: 'Bearer token-de-prueba' }, signal,
     })
   })
@@ -145,10 +154,10 @@ describe('API del frontend', () => {
   it('administra usuarios sin enviar la contraseña al editar', async () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json({})))
     vi.stubGlobal('fetch', fetchMock)
-    await getUsers('token')
+    await getUsers('token', { role: 'TEACHER', status: 'ALL' })
     await createUser('token', { name: 'Ana', username: 'ana', password: 'clave-segura', role: 'TEACHER' })
     await updateUser('token', 'user-1', { name: 'Ana Pérez', role: 'TEACHER', enabled: false })
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/users', { method: 'GET', headers: { Authorization: 'Bearer token' } })
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/users?role=TEACHER&page=0&size=20', { method: 'GET', headers: { Authorization: 'Bearer token' } })
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/users', {
       method: 'POST', headers: { Authorization: 'Bearer token', 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: 'Ana', username: 'ana', password: 'clave-segura', role: 'TEACHER' }),

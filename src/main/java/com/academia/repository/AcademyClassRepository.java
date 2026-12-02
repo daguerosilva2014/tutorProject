@@ -2,6 +2,8 @@ package com.academia.repository;
 
 import com.academia.model.AcademyClass;
 import com.academia.model.ClassStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -27,5 +29,5 @@ public interface AcademyClassRepository extends JpaRepository<AcademyClass, UUID
               and (:status is null or c.status = :status)
             order by c.date, c.startTime, c.id
             """)
-    List<AcademyClass> search(LocalDate fromDate, LocalDate toDate, UUID teacherId, ClassStatus status);
+    Page<AcademyClass> search(LocalDate fromDate, LocalDate toDate, UUID teacherId, ClassStatus status, Pageable pageable);
 }

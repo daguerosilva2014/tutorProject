@@ -91,7 +91,7 @@ GET    /api/v1/users/{userId}
 PATCH  /api/v1/users/{userId}
 ```
 
-Los filtros `role` y `status` son opcionales. `status` acepta `ACTIVE` o `INACTIVE`. La respuesta es un array JSON de usuarios, ordenado por nombre. Por ahora, el endpoint devuelve todos los usuarios que coinciden con los filtros; no recibe parámetros de paginación.
+Los filtros `role` y `status` son opcionales. `status` acepta `ACTIVE` o `INACTIVE`. La respuesta es una página (`PageResponse`, ver §14) de usuarios ordenada por nombre e identificador; acepta `page` y `size`.
 
 Ejemplo de respuesta:
 
@@ -129,7 +129,7 @@ PATCH  /api/v1/students/{studentId}
 PATCH  /api/v1/students/{studentId}/status
 ```
 
-Filtros implementados: `status` (`ACTIVE` o `INACTIVE`) y `search` (coincidencia parcial del nombre). La lista se ordena por nombre y no está paginada por ahora.
+Filtros implementados: `status` (`ACTIVE` o `INACTIVE`) y `search` (coincidencia parcial del nombre). La respuesta es una página (`PageResponse`, ver §14) ordenada por nombre e identificador; acepta `page` y `size`.
 
 Request:
 
@@ -196,7 +196,7 @@ Response `201 Created`:
 }
 ```
 
-`GET /subjects` devuelve un array ordenado por nombre. `status` (`ACTIVE` o `INACTIVE`) y `search` (coincidencia parcial del nombre) son filtros opcionales. No hay paginación en E3. `PATCH /subjects/{subjectId}` requiere `name`; omitir `description` o enviarla como `null` borra su valor anterior. El cambio de estado recibe `{"status":"INACTIVE"}` o `{"status":"ACTIVE"}`. Una materia es opcional en una participación y nunca obligatoria en una clase; la asignación a participaciones llegará en E4.
+`GET /subjects` devuelve una página (`PageResponse`, ver §14) ordenada por nombre e identificador. `status` (`ACTIVE` o `INACTIVE`) y `search` (coincidencia parcial del nombre) son filtros opcionales; `page` y `size` controlan la paginación. `PATCH /subjects/{subjectId}` requiere `name`; omitir `description` o enviarla como `null` borra su valor anterior. El cambio de estado recibe `{"status":"INACTIVE"}` o `{"status":"ACTIVE"}`. Una materia es opcional en una participación y nunca obligatoria en una clase; la asignación a participaciones llegará en E4.
 
 ## 7. Clases
 
@@ -208,7 +208,7 @@ PATCH  /api/v1/classes/{classId}
 POST   /api/v1/classes/{classId}/cancel
 ```
 
-Filtros opcionales: `from` y `to` (fechas inclusivas, formato `YYYY-MM-DD`), `teacherId` y `status` (`SCHEDULED`, `FINALIZED` o `CANCELLED`). La lista se ordena por fecha, hora de inicio e identificador. No hay paginación en E3. Un profesor solo ve sus clases; el administrador puede ver todas o filtrar por profesor. Un profesor que solicite explícitamente otro `teacherId` recibe `403`.
+Filtros opcionales: `from` y `to` (fechas inclusivas, formato `YYYY-MM-DD`), `teacherId` y `status` (`SCHEDULED`, `FINALIZED` o `CANCELLED`). La respuesta es una página (`PageResponse`, ver §14) ordenada por fecha, hora de inicio e identificador; acepta `page` y `size`. La restricción del profesor se aplica antes de paginar, así que `totalItems` cuenta solo sus clases. Un profesor solo ve sus clases; el administrador puede ver todas o filtrar por profesor. Un profesor que solicite explícitamente otro `teacherId` recibe `403`.
 
 Request de creación:
 
@@ -557,13 +557,21 @@ Error de validación:
 
 ## 14. Paginación, filtrado y ordenamiento
 
-La paginación se agregará a las colecciones cuando el volumen lo requiera. El formato previsto será:
+`GET /users`, `/students`, `/subjects`, `/classes`, `/students/{id}/history` y `/audit-entries` están paginados con el mismo formato:
 
 ```text
-?page=0&size=20&sort=name,asc
+?page=0&size=20
 ```
 
-Las listas implementadas de usuarios, alumnos, materias y clases actualmente no están paginadas y devuelven todos los resultados filtrados. Su paginación queda pendiente para E9. Cuando se incorpore, el backend deberá limitar el tamaño máximo de página, por ejemplo a `100`.
+```json
+{ "items": [ ... ], "page": 0, "size": 20, "totalItems": 42, "totalPages": 3 }
+```
+
+- `page` comienza en 0 y su valor predeterminado es 0; `size` acepta de 1 a 100 y su valor predeterminado es 20.
+- En usuarios, alumnos, materias y clases, un valor fuera de rango responde `400` con código `INVALID_PAGE`. Historial y auditoría responden `400` sin ese código; unificarlos queda pendiente en E9.
+- Una página posterior a la última devuelve `items` vacío con los totales correctos.
+- El orden es fijo por recurso y siempre termina en `id`, para que dos elementos con el mismo nombre o fecha no se repitan ni se salteen entre páginas. No hay parámetro `sort`.
+- Las colecciones anidadas y acotadas —paquetes de un alumno, pagos de un paquete, participantes de una clase y pagos por clase— siguen devolviendo un array completo.
 
 Filtros principales:
 

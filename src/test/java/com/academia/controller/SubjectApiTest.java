@@ -69,7 +69,7 @@ class SubjectApiTest {
         mockMvc.perform(get("/api/v1/subjects?status=INACTIVE&search=algebra")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.id == '" + id + "')]").isNotEmpty());
     }
 
     @Test

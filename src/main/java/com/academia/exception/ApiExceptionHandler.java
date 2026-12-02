@@ -160,6 +160,12 @@ public class ApiExceptionHandler {
                 .body(new ApiError(Instant.now(), 400, "INVALID_PASSWORD", "La contraseña debe tener al menos 8 caracteres."));
     }
 
+    @ExceptionHandler(InvalidPageRequestException.class)
+    ResponseEntity<ApiError> handleInvalidPage() {
+        return ResponseEntity.badRequest()
+                .body(new ApiError(Instant.now(), 400, "INVALID_PAGE", "La página debe ser 0 o mayor y el tamaño debe estar entre 1 y 100."));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException exception) {
         List<String> details = exception.getBindingResult().getFieldErrors().stream()

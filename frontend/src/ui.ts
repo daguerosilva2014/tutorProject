@@ -1,4 +1,11 @@
-import { ApiError } from './api'
+import { ApiError, type PageResult } from './api'
+
+export const MORE_RESULTS_NOTICE = 'Hay más resultados de los que se muestran; refiná la búsqueda.'
+
+/** Los selectores piden hasta SELECTOR_PAGE_SIZE opciones; esto indica si quedaron opciones afuera. */
+export function hasMoreResults(result: PageResult<unknown>): boolean {
+  return result.totalItems > result.items.length
+}
 
 export function formatMoney(amount: number): string {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(amount)

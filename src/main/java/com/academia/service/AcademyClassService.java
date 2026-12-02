@@ -11,6 +11,8 @@ import com.academia.model.User;
 import com.academia.model.UserRole;
 import com.academia.model.UserStatus;
 import com.academia.repository.AcademyClassRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,8 +59,8 @@ public class AcademyClassService {
     }
 
     @Transactional(readOnly = true)
-    public List<AcademyClass> findAll(String username, LocalDate fromDate, LocalDate toDate,
-                                      UUID teacherId, ClassStatus status) {
+    public Page<AcademyClass> findAll(String username, LocalDate fromDate, LocalDate toDate,
+                                      UUID teacherId, ClassStatus status, int page, int size) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new InvalidClassScheduleException();
         }
@@ -69,7 +71,8 @@ public class AcademyClassService {
             }
             teacherId = actor.id();
         }
-        return repository.search(fromDate, toDate, teacherId, status);
+        // El orden (fecha, hora de inicio, id) está definido en la consulta.
+        return repository.search(fromDate, toDate, teacherId, status, PageRequests.of(page, size, Sort.unsorted()));
     }
 
     @Transactional(readOnly = true)

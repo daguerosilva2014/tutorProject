@@ -66,7 +66,9 @@ class AuthApiTest {
 
         mockMvc.perform(get("/api/v1/users").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray());
+                .andExpect(jsonPath("$.items").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20));
     }
 
     @Test
@@ -110,7 +112,7 @@ class AuthApiTest {
         mockMvc.perform(get("/api/v1/users?status=INACTIVE")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].username").value("inactive"));
+                .andExpect(jsonPath("$.items[0].username").value("inactive"));
     }
 
     private String loginAndGetToken(String username, String password) throws Exception {

@@ -20,6 +20,8 @@ export type Participation = { id: string; classId: string; student: { id: string
 export type ParticipationInput = { studentId: string; billingMode: Participation['billingMode']; unitPrice?: number; subjectIds: string[] }
 export type Recovery = { originalParticipationId: string; targetParticipationId: string; status: 'RECOVERED' }
 export type PageResult<T> = { items: T[]; page: number; size: number; totalItems: number; totalPages: number }
+export type PageQuery = { page?: number; size?: number }
+export type UserFilters = { role: string; status: string }
 export type StudentHistoryItem = { type: 'CLASS' | 'ATTENDANCE' | 'RECOVERY' | 'PACKAGE_PAYMENT' | 'PER_CLASS_PAYMENT'; occurredAt: string; entityId: string; title: string; detail: string }
 export type AuditEntry = { id: string; occurredAt: string; actorUserId: string | null; actorName: string; studentId: string | null; entityType: string; entityId: string; operation: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
 export type AuditFilters = { entityType: string; entityId: string; userId: string; from: string; to: string; page: number }
@@ -33,6 +35,15 @@ export class ApiError extends Error {
     this.status = status
     this.code = code
   }
+}
+
+export const DEFAULT_PAGE_SIZE = 20
+/** Tamaño máximo que acepta la API; lo usan los selectores que necesitan ver todas las opciones. */
+export const SELECTOR_PAGE_SIZE = 100
+
+function setPage(query: URLSearchParams, { page = 0, size = DEFAULT_PAGE_SIZE }: PageQuery) {
+  query.set('page', String(page))
+  query.set('size', String(size))
 }
 
 async function readResponse<T>(response: Response): Promise<T> {
@@ -52,16 +63,16 @@ export async function login(username: string, password: string): Promise<Session
   return readResponse<Session>(response)
 }
 
-export async function getStudents(token: string, search: string, status: string, signal: AbortSignal): Promise<Student[]> {
+export async function getStudents(token: string, search: string, status: string, signal: AbortSignal, pageQuery: PageQuery = {}): Promise<PageResult<Student>> {
   const query = new URLSearchParams()
   if (search) query.set('search', search)
   if (status !== 'ALL') query.set('status', status)
-  const suffix = query.size ? `?${query}` : ''
-  const response = await fetch(`/api/v1/students${suffix}`, {
+  setPage(query, pageQuery)
+  const response = await fetch(`/api/v1/students?${query}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   })
-  return readResponse<Student[]>(response)
+  return readResponse<PageResult<Student>>(response)
 }
 
 async function authorizedRequest<T>(url: string, token: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT', body?: unknown): Promise<T> {
@@ -105,16 +116,16 @@ export function changeStudentStatus(token: string, id: string, status: Student['
   return authorizedRequest(`/api/v1/students/${id}/status`, token, 'PATCH', { status })
 }
 
-export async function getSubjects(token: string, search: string, status: string, signal: AbortSignal): Promise<Subject[]> {
+export async function getSubjects(token: string, search: string, status: string, signal: AbortSignal, pageQuery: PageQuery = {}): Promise<PageResult<Subject>> {
   const query = new URLSearchParams()
   if (search) query.set('search', search)
   if (status !== 'ALL') query.set('status', status)
-  const suffix = query.size ? `?${query}` : ''
-  const response = await fetch(`/api/v1/subjects${suffix}`, {
+  setPage(query, pageQuery)
+  const response = await fetch(`/api/v1/subjects?${query}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   })
-  return readResponse<Subject[]>(response)
+  return readResponse<PageResult<Subject>>(response)
 }
 
 export function getSubject(token: string, id: string): Promise<Subject> {
@@ -133,21 +144,21 @@ export function changeSubjectStatus(token: string, id: string, status: Subject['
   return authorizedRequest(`/api/v1/subjects/${id}/status`, token, 'PATCH', { status })
 }
 
-export async function getActiveTeachers(token: string): Promise<Teacher[]> {
-  return authorizedRequest('/api/v1/users?role=TEACHER&status=ACTIVE', token, 'GET')
+export async function getActiveTeachers(token: string): Promise<PageResult<Teacher>> {
+  return authorizedRequest(`/api/v1/users?role=TEACHER&status=ACTIVE&page=0&size=${SELECTOR_PAGE_SIZE}`, token, 'GET')
 }
 
-export async function getClasses(token: string, filters: ClassFilters, signal: AbortSignal): Promise<AcademyClass[]> {
+export async function getClasses(token: string, filters: ClassFilters, signal: AbortSignal, pageQuery: PageQuery = {}): Promise<PageResult<AcademyClass>> {
   const query = new URLSearchParams()
   if (filters.from) query.set('from', filters.from)
   if (filters.to) query.set('to', filters.to)
   if (filters.teacherId) query.set('teacherId', filters.teacherId)
   if (filters.status !== 'ALL') query.set('status', filters.status)
-  const suffix = query.size ? `?${query}` : ''
-  const response = await fetch(`/api/v1/classes${suffix}`, {
+  setPage(query, pageQuery)
+  const response = await fetch(`/api/v1/classes?${query}`, {
     headers: { Authorization: `Bearer ${token}` }, signal,
   })
-  return readResponse<AcademyClass[]>(response)
+  return readResponse<PageResult<AcademyClass>>(response)
 }
 
 export function getClass(token: string, id: string): Promise<AcademyClass> {
@@ -166,8 +177,12 @@ export function cancelClass(token: string, id: string): Promise<AcademyClass> {
   return authorizedRequest(`/api/v1/classes/${id}/cancel`, token, 'POST')
 }
 
-export function getUsers(token: string): Promise<ManagedUser[]> {
-  return authorizedRequest('/api/v1/users', token, 'GET')
+export function getUsers(token: string, filters: UserFilters, pageQuery: PageQuery = {}): Promise<PageResult<ManagedUser>> {
+  const query = new URLSearchParams()
+  if (filters.role !== 'ALL') query.set('role', filters.role)
+  if (filters.status !== 'ALL') query.set('status', filters.status)
+  setPage(query, pageQuery)
+  return authorizedRequest(`/api/v1/users?${query}`, token, 'GET')
 }
 
 export function getUser(token: string, id: string): Promise<ManagedUser> {

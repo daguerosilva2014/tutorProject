@@ -3,11 +3,11 @@ package com.academia.repository;
 import com.academia.model.UserStatus;
 import com.academia.model.UserRole;
 import com.academia.model.User;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,5 +24,5 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         where (:role is null or u.role = :role)
           and (:status is null or u.status = :status)
         """)
-    List<User> search(UserRole role, UserStatus status, Sort sort);
+    Page<User> search(UserRole role, UserStatus status, Pageable pageable);
 }
